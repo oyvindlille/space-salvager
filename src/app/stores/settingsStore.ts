@@ -31,7 +31,14 @@ function createSettingsStore() {
     applyAudioVolumes(updated);
   }
 
-  return { subscribe, load, update };
+  async function reload(): Promise<void> {
+    const existing = await db.settings.get('settings');
+    if (!existing) return;
+    set(existing);
+    applyAudioVolumes(existing);
+  }
+
+  return { subscribe, load, reload, update };
 }
 
 export const settingsStore = createSettingsStore();

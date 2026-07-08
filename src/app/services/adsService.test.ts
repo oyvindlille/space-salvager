@@ -10,9 +10,9 @@ const baseCtx = {
 describe('canOfferRewarded', () => {
   it('allows double_offline_reward only when offline dialog is open', () => {
     expect(canOfferRewarded('double_offline_reward', baseCtx)).toBe(false);
-    expect(
-      canOfferRewarded('double_offline_reward', { ...baseCtx, offlineRewardOpen: true }),
-    ).toBe(true);
+    expect(canOfferRewarded('double_offline_reward', { ...baseCtx, offlineRewardOpen: true })).toBe(
+      true,
+    );
   });
 
   it('allows extra_life only when death-offer overlay is open', () => {

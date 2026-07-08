@@ -1,11 +1,21 @@
 <script lang="ts">
   import { navigate } from '$app/services/router';
+  import { syncNow } from '$app/services/backendOrchestrator';
+  import { isOnline, isSupabaseConfigured } from '$app/services/supabaseClient';
   import { restorePurchases } from '$app/services/restorePurchasesService';
+  import { cloudSyncStore } from '$app/stores/cloudSyncStore';
   import { restorePurchasesStore } from '$app/stores/restorePurchasesStore';
   import { settingsStore } from '$app/stores/settingsStore';
   import Button from '$app/ui/components/Button.svelte';
 
   let restoring = false;
+  let syncing = false;
+
+  $: backendEnabled = isSupabaseConfigured();
+  $: syncStatus = $cloudSyncStore.status;
+  $: lastSyncedLabel = $cloudSyncStore.lastSyncedAt
+    ? new Date($cloudSyncStore.lastSyncedAt).toLocaleString()
+    : 'Never';
 
   export let compact = false;
   export let onClose: (() => void) | undefined = undefined;
@@ -32,6 +42,16 @@
       restorePurchasesStore.show(result);
     } finally {
       restoring = false;
+    }
+  }
+
+  async function handleSyncNow(): Promise<void> {
+    if (syncing || !backendEnabled || !isOnline()) return;
+    syncing = true;
+    try {
+      await syncNow();
+    } finally {
+      syncing = false;
     }
   }
 </script>
@@ -116,8 +136,22 @@
   {#if !compact}
     <section>
       <h2>Account</h2>
-      <p class="stub">Anonymous account — cloud save linking lands in Phase 7.</p>
-      <Button disabled title="Phase 7">Sync Now — Coming Soon</Button>
+      {#if backendEnabled}
+        <p class="account-line">
+          {$cloudSyncStore.accountLabel ?? 'Signing in…'}
+        </p>
+        <p class="stub">
+          Cloud save · {syncStatus}
+          {#if $cloudSyncStore.lastSyncedAt}
+            · Last synced {lastSyncedLabel}
+          {/if}
+        </p>
+        <Button disabled={syncing || !isOnline()} on:click={handleSyncNow}>
+          {syncing ? 'Syncing…' : isOnline() ? 'Sync Now' : 'Offline'}
+        </Button>
+      {:else}
+        <p class="stub">Cloud save unavailable — add Supabase env vars to enable sync.</p>
+      {/if}
     </section>
 
     <section>
@@ -173,6 +207,11 @@
     font-size: 13px;
     opacity: 0.7;
     margin: 0 0 10px;
+  }
+
+  .account-line {
+    font-size: 14px;
+    margin: 0 0 6px;
   }
 
   .links {

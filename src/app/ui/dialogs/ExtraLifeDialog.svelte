@@ -1,9 +1,9 @@
 <script lang="ts">
-  import {
-    declineExtraLife,
-    grantExtraLife,
-  } from '$app/services/rewardedPlacementService';
   import { getAdsService } from '$app/services/adsService';
+  import {
+      declineExtraLife,
+      grantExtraLife,
+  } from '$app/services/rewardedPlacementService';
   import { gameSessionStore } from '$app/stores/gameSessionStore';
   import { settingsStore } from '$app/stores/settingsStore';
   import Button from '$app/ui/components/Button.svelte';

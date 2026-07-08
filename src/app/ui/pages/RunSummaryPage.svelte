@@ -1,12 +1,12 @@
 <script lang="ts">
+  import { getAdsService } from '$app/services/adsService';
   import { formatDuration } from '$app/services/formatters';
   import type { RunEndedPayload } from '$app/services/gameBridge';
   import {
-    grantDoubleCredits,
-    grantLegendaryChest,
-    type LegendaryChestResult,
+      grantDoubleCredits,
+      grantLegendaryChest,
+      type LegendaryChestResult,
   } from '$app/services/rewardedPlacementService';
-  import { getAdsService } from '$app/services/adsService';
   import { settingsStore } from '$app/stores/settingsStore';
   import Button from '$app/ui/components/Button.svelte';
   import Dialog from '$app/ui/components/Dialog.svelte';

@@ -1,12 +1,13 @@
+import { logAnalyticsEvent } from '$app/services/analyticsService';
 import { eventBridge } from '$app/services/gameBridge';
 import { metaStore } from '$app/stores/metaStore';
 import { db } from '$game/save/dexie';
 import type { AchievementRecord, StatisticsRecord } from '$game/save/schema';
 import { get } from 'svelte/store';
 import {
-    getAchievementDefinitions,
-    type AchievementConditionType,
-    type AchievementDefinition,
+  getAchievementDefinitions,
+  type AchievementConditionType,
+  type AchievementDefinition,
 } from './achievementDefinitions';
 
 export interface AchievementProgress {
@@ -96,5 +97,6 @@ export async function getAchievementProgress(): Promise<AchievementProgress[]> {
 export function initStatsTracker(): void {
   eventBridge.on('boss-defeated', () => {
     void metaStore.recordBossDefeated().then(() => evaluateAchievements());
+    logAnalyticsEvent('boss_defeated');
   });
 }

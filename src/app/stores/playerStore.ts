@@ -64,9 +64,16 @@ function createPlayerStore() {
     await update((c) => ({ salvageTokens: c.salvageTokens + amount }));
   }
 
+  /** Reloads from Dexie after a cloud-save apply without bumping revision bookkeeping. */
+  async function reload(): Promise<void> {
+    const existing = await db.player.get('player');
+    if (existing) set(existing);
+  }
+
   return {
     subscribe,
     load,
+    reload,
     addCredits,
     update,
     spendCredits,

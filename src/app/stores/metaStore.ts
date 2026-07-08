@@ -1,3 +1,4 @@
+import { playerStore } from '$app/stores/playerStore';
 import { db } from '$game/save/dexie';
 import {
   createDefaultInventoryRecord,
@@ -6,7 +7,6 @@ import {
   type InventoryRecord,
   type StatisticsRecord,
 } from '$game/save/schema';
-import { playerStore } from '$app/stores/playerStore';
 import { get, writable } from 'svelte/store';
 
 /** Starter-owned artifacts seeded into `db.artifacts` on first launch — mirrors the artifact ids
@@ -179,9 +179,20 @@ function createMetaStore() {
     set({ ...current, statistics });
   }
 
+  async function reload(): Promise<void> {
+    const [inventory, statistics, artifacts] = await Promise.all([
+      db.inventory.get('inventory'),
+      db.statistics.get('statistics'),
+      db.artifacts.toArray(),
+    ]);
+    if (!inventory || !statistics) return;
+    set({ inventory, statistics, ownedArtifactIds: artifacts.map((a) => a.id) });
+  }
+
   return {
     subscribe,
     load,
+    reload,
     recordRunStarted,
     recordRunResult,
     recordBossDefeated,

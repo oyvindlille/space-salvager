@@ -2,6 +2,7 @@ import { metaStore } from '$app/stores/metaStore';
 import { playerStore } from '$app/stores/playerStore';
 import { settingsStore } from '$app/stores/settingsStore';
 import { configureAdsService } from '$app/services/adsService';
+import { maybePushCloudSave } from '$app/services/backendOrchestrator';
 import { db } from '$game/save/dexie';
 import { SaveManager } from '$game/save/saveManager';
 import { get } from 'svelte/store';
@@ -14,6 +15,7 @@ async function persist(): Promise<void> {
   const now = Date.now();
   const player = get(playerStore);
   const meta = get(metaStore);
+  const settings = get(settingsStore);
 
   await Promise.all([
     player && db.player.put({ ...player, updatedAt: now, localRevision: player.localRevision + 1 }),
@@ -29,7 +31,15 @@ async function persist(): Promise<void> {
         updatedAt: now,
         localRevision: meta.statistics.localRevision + 1,
       }),
+    settings &&
+      db.settings.put({
+        ...settings,
+        updatedAt: now,
+        localRevision: settings.localRevision + 1,
+      }),
   ]);
+
+  void maybePushCloudSave('autosave');
 }
 
 /**

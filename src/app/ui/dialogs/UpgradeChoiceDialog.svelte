@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { getAdsService } from '$app/services/adsService';
   import type { UpgradeChoice } from '$app/services/gameBridge';
   import { rerollUpgradeChoices } from '$app/services/rewardedPlacementService';
-  import { getAdsService } from '$app/services/adsService';
   import { settingsStore } from '$app/stores/settingsStore';
   import Button from '$app/ui/components/Button.svelte';
   import Card from '$app/ui/components/Card.svelte';

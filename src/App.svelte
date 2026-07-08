@@ -3,6 +3,10 @@
   import { computeAndGrantIdleRewards } from '$app/services/idleRewardService';
   import { initRouter, navigate, showTabBar } from '$app/services/router';
   import { initRunResultService } from '$app/services/runResultService';
+  import {
+    initBackendServices,
+    registerCloudSyncLifecycleHooks,
+  } from '$app/services/backendOrchestrator';
   import { initSaveOrchestrator } from '$app/services/saveOrchestrator';
   import { initStatsTracker } from '$app/services/statsTracker';
   import { gameSessionStore } from '$app/stores/gameSessionStore';
@@ -10,8 +14,9 @@
   import PhaserHost from '$app/ui/PhaserHost.svelte';
   import Router from '$app/ui/components/Router.svelte';
   import TabBar from '$app/ui/components/TabBar.svelte';
-  import OfflineRewardDialog from '$app/ui/dialogs/OfflineRewardDialog.svelte';
+  import CloudSaveConflictDialog from '$app/ui/dialogs/CloudSaveConflictDialog.svelte';
   import ExtraLifeDialog from '$app/ui/dialogs/ExtraLifeDialog.svelte';
+  import OfflineRewardDialog from '$app/ui/dialogs/OfflineRewardDialog.svelte';
   import PurchaseConfirmDialog from '$app/ui/dialogs/PurchaseConfirmDialog.svelte';
   import RestorePurchasesResultDialog from '$app/ui/dialogs/RestorePurchasesResultDialog.svelte';
   import UpgradeChoiceDialog from '$app/ui/dialogs/UpgradeChoiceDialog.svelte';
@@ -26,6 +31,8 @@
     initRouter();
 
     void initSaveOrchestrator().then(async () => {
+      registerCloudSyncLifecycleHooks();
+      await initBackendServices();
       const reward = await computeAndGrantIdleRewards();
       if (reward && (reward.creditsEarned > 0 || reward.researchEarned > 0)) {
         gameSessionStore.setOfflineReward(reward);
@@ -90,10 +97,7 @@
   {/if}
 
   {#if $gameSessionStore.levelUpChoices}
-    <UpgradeChoiceDialog
-      choices={$gameSessionStore.levelUpChoices}
-      onChoose={chooseUpgrade}
-    />
+    <UpgradeChoiceDialog choices={$gameSessionStore.levelUpChoices} onChoose={chooseUpgrade} />
   {/if}
 
   {#if $gameSessionStore.extraLifeOffer}
@@ -109,6 +113,7 @@
 
   <PurchaseConfirmDialog />
   <RestorePurchasesResultDialog />
+  <CloudSaveConflictDialog />
 </div>
 
 <style>

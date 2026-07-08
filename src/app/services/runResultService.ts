@@ -2,7 +2,9 @@ import { metaStore } from '$app/stores/metaStore';
 import { playerStore } from '$app/stores/playerStore';
 import { db } from '$game/save/dexie';
 import type { RunHistoryRecord } from '$game/save/schema';
+import { logAnalyticsEvent } from './analyticsService';
 import { commandBridge, eventBridge, type RunEndedPayload } from './gameBridge';
+import { submitLeaderboardScore } from './leaderboardService';
 import { evaluateAchievements } from './statsTracker';
 
 /**
@@ -41,4 +43,11 @@ async function handleRunEnded(summary: RunEndedPayload): Promise<void> {
     metaStore.recordRunResult(summary),
   ]);
   await evaluateAchievements();
+  void submitLeaderboardScore({ summary });
+  logAnalyticsEvent('run_ended', {
+    wave: summary.waveReached,
+    kills: summary.kills,
+    credits: summary.creditsEarned,
+    duration_ms: summary.durationMs,
+  });
 }

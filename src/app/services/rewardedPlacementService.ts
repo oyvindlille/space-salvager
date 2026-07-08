@@ -1,5 +1,3 @@
-import { loadGameConfig } from '$app/services/configService';
-import { commandBridge } from '$app/services/gameBridge';
 import {
   canOfferRewarded,
   getAdsService,
@@ -7,13 +5,14 @@ import {
   type RewardedAdOutcome,
   type RewardedPlacementId,
 } from '$app/services/adsService';
+import { loadGameConfig } from '$app/services/configService';
+import { commandBridge } from '$app/services/gameBridge';
 import { metaStore } from '$app/stores/metaStore';
 import { settingsStore } from '$app/stores/settingsStore';
 import { get } from 'svelte/store';
 
 export type LegendaryChestResult =
-  | { kind: 'artifact'; artifactId: string; name: string }
-  | { kind: 'all_owned' };
+  { kind: 'artifact'; artifactId: string; name: string } | { kind: 'all_owned' };
 
 function buildAdsContext(overrides: Partial<AdsContext>): AdsContext {
   const settings = get(settingsStore);

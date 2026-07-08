@@ -1,9 +1,9 @@
 <script lang="ts">
   import {
-    getProductState,
-    purchaseProduct,
-    SHOP_PRODUCTS,
-    type PurchaseApplyResult,
+      getProductState,
+      purchaseProduct,
+      SHOP_PRODUCTS,
+      type PurchaseApplyResult,
   } from '$app/services/purchaseEntitlementService';
   import { metaStore } from '$app/stores/metaStore';
   import { settingsStore } from '$app/stores/settingsStore';

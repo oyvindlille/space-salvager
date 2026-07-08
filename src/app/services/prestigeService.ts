@@ -4,6 +4,7 @@ import type { PrestigeConfig } from '$game/config/schemas';
 import { calculateSalvageTokens, canPrestige } from '$game/economy/prestigeFormula';
 import { get } from 'svelte/store';
 import { loadGameConfig } from './configService';
+import { maybePushCloudSave } from './backendOrchestrator';
 
 export async function getPrestigeConfig(): Promise<PrestigeConfig> {
   const config = await loadGameConfig();
@@ -105,5 +106,6 @@ export async function prestige(): Promise<PrestigeResult | null> {
     });
   }
 
+  void maybePushCloudSave('prestige', true);
   return { salvageTokensAwarded };
 }

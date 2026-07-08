@@ -1,8 +1,8 @@
 import {
-  commandBridge,
-  eventBridge,
-  type StatModifierPayload,
-  type UpgradeChoice,
+    commandBridge,
+    eventBridge,
+    type StatModifierPayload,
+    type UpgradeChoice,
 } from '$app/services/gameBridge';
 import type { ConfigRegistries } from '$game/config/loader';
 import { PLAYER_BASE_STATS } from '$game/config/playerBaseStats';
@@ -10,9 +10,9 @@ import type { BossConfig, EnemyConfig, WeaponConfig } from '$game/config/schemas
 import { calculateCredits } from '$game/economy/creditsFormula';
 import { ComponentRegistry } from '$game/entities/componentRegistry';
 import type {
-  HealthComponent,
-  ShieldComponent,
-  WeaponMountComponent,
+    HealthComponent,
+    ShieldComponent,
+    WeaponMountComponent,
 } from '$game/entities/components';
 import { applyArtifactEffects } from '$game/systems/artifactSystem';
 import { pickPattern, resolveBossPattern, selectActivePhase } from '$game/systems/bossPatterns';
@@ -29,13 +29,13 @@ import { rollChoices } from '$game/systems/upgradeSystem';
 import { WaveSystem } from '$game/systems/waveSystem';
 import { canEvolve, computeLevelMultipliers, levelUpWeapon } from '$game/systems/weaponLeveling';
 import {
-  computeHomingVelocity,
-  findChainTargets,
-  findNearest,
-  findWithinCone,
-  findWithinRadius,
-  findWithinSegment,
-  type Target,
+    computeHomingVelocity,
+    findChainTargets,
+    findNearest,
+    findWithinCone,
+    findWithinRadius,
+    findWithinSegment,
+    type Target,
 } from '$game/systems/weaponMath';
 import { WeaponSystem } from '$game/systems/weaponSystem';
 import { CirclePool } from '$game/utils/circlePool';

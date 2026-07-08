@@ -1,14 +1,14 @@
 <script lang="ts">
   import { loadGameConfig } from '$app/services/configService';
   import {
-    artifactCapacityForLevel,
-    equipArtifact,
-    equipSkin,
-    equipWeapon,
-    getArtifactVaultConfig,
-    getDrones,
-    getWeaponUnlocks,
-    unequipArtifact,
+      artifactCapacityForLevel,
+      equipArtifact,
+      equipSkin,
+      equipWeapon,
+      getArtifactVaultConfig,
+      getDrones,
+      getWeaponUnlocks,
+      unequipArtifact,
   } from '$app/services/metaProgressionService';
   import { metaStore } from '$app/stores/metaStore';
   import { playerStore } from '$app/stores/playerStore';
@@ -17,12 +17,12 @@
   import CurrencyBar from '$app/ui/components/CurrencyBar.svelte';
   import PageShell from '$app/ui/components/PageShell.svelte';
   import type {
-    ArtifactConfig,
-    ArtifactVaultConfig,
-    DroneConfig,
-    SkinConfig,
-    WeaponConfig,
-    WeaponUnlockConfig,
+      ArtifactConfig,
+      ArtifactVaultConfig,
+      DroneConfig,
+      SkinConfig,
+      WeaponConfig,
+      WeaponUnlockConfig,
   } from '$game/config/schemas';
   import { onMount } from 'svelte';
 

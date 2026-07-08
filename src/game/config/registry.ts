@@ -19,6 +19,13 @@ export class ConfigRegistry<T extends { id: string }> {
     return this.entries.get(id);
   }
 
+  /** Shallow-merges overrides into an existing entry — used by Phase 7 remote config patches. */
+  patch(id: string, overrides: Partial<T>): void {
+    const entry = this.entries.get(id);
+    if (!entry) return;
+    this.entries.set(id, { ...entry, ...overrides });
+  }
+
   all(): T[] {
     return Array.from(this.entries.values());
   }

@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  canShowInterstitial,
-  INTERSTITIAL_MIN_INTERVAL_MS,
-} from './adFrequencyGuard';
+import { canShowInterstitial, INTERSTITIAL_MIN_INTERVAL_MS } from './adFrequencyGuard';
 
 describe('canShowInterstitial', () => {
   const base = {

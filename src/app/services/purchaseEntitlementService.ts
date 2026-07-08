@@ -58,9 +58,7 @@ export const SHOP_PRODUCTS: ShopProduct[] = [
   },
 ];
 
-export type PurchaseApplyResult =
-  | { ok: true; message: string }
-  | { ok: false; message: string };
+export type PurchaseApplyResult = { ok: true; message: string } | { ok: false; message: string };
 
 function isOwned(productId: IapProductId): boolean {
   const settings = get(settingsStore);
@@ -125,7 +123,10 @@ async function applyEntitlement(productId: IapProductId): Promise<PurchaseApplyR
 }
 
 export async function purchaseProduct(productId: IapProductId): Promise<PurchaseApplyResult> {
-  if (getProductState(productId) === 'owned' && !SHOP_PRODUCTS.find((p) => p.id === productId)?.consumable) {
+  if (
+    getProductState(productId) === 'owned' &&
+    !SHOP_PRODUCTS.find((p) => p.id === productId)?.consumable
+  ) {
     return { ok: false, message: 'Already owned.' };
   }
 

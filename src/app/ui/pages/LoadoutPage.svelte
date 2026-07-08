@@ -2,14 +2,14 @@
   import { loadGameConfig } from '$app/services/configService';
   import { commandBridge } from '$app/services/gameBridge';
   import {
-    artifactCapacityForLevel,
-    equipArtifact,
-    equipWeapon,
-    getArtifactVaultConfig,
-    getWeaponUnlocks,
-    resolveMetaStatModifiers,
-    resolveOwnedDroneWeaponIds,
-    unequipArtifact,
+      artifactCapacityForLevel,
+      equipArtifact,
+      equipWeapon,
+      getArtifactVaultConfig,
+      getWeaponUnlocks,
+      resolveMetaStatModifiers,
+      resolveOwnedDroneWeaponIds,
+      unequipArtifact,
   } from '$app/services/metaProgressionService';
   import { navigate } from '$app/services/router';
   import { gameSessionStore } from '$app/stores/gameSessionStore';
@@ -20,9 +20,9 @@
   import CurrencyBar from '$app/ui/components/CurrencyBar.svelte';
   import PageShell from '$app/ui/components/PageShell.svelte';
   import type {
-    ArtifactConfig,
-    ArtifactVaultConfig,
-    WeaponUnlockConfig,
+      ArtifactConfig,
+      ArtifactVaultConfig,
+      WeaponUnlockConfig,
   } from '$game/config/schemas';
   import { onMount } from 'svelte';
   import { get } from 'svelte/store';

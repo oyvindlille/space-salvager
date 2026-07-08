@@ -1,10 +1,5 @@
-import { get } from 'svelte/store';
-import { loadGameConfig } from './configService';
-import { playerStore } from '$app/stores/playerStore';
 import { metaStore } from '$app/stores/metaStore';
-import { canAffordNextLevel, costForLevel } from '$game/economy/costCurve';
-import { resolveResearchStatModifiers } from './researchService';
-import type { StatModifierPayload } from './gameBridge';
+import { playerStore } from '$app/stores/playerStore';
 import type {
   ArtifactVaultConfig,
   CrewConfig,
@@ -12,6 +7,11 @@ import type {
   HangarNodeConfig,
   WeaponUnlockConfig,
 } from '$game/config/schemas';
+import { canAffordNextLevel, costForLevel } from '$game/economy/costCurve';
+import { get } from 'svelte/store';
+import { loadGameConfig } from './configService';
+import type { StatModifierPayload } from './gameBridge';
+import { resolveResearchStatModifiers } from './researchService';
 
 /**
  * Reads/writes the `Inventory`/`Player` Dexie stores (via `playerStore`/`metaStore`) for every

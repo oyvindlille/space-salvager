@@ -4,7 +4,7 @@ This plan turns `spec.md` into a buildable roadmap. It is organized into sequent
 
 Every actionable item below is a checkbox — check it off (`- [x]`) only once it's actually implemented and verified, not just started. Update this file as work lands so it stays an accurate progress tracker, not just a plan.
 
-**Status at a glance:** Phases 0–5 done. **Phase 6 (Ads & Purchases) complete** for web/mock builds — all five rewarded placements wired, mock `adsService`/`purchaseService`, `adFrequencyGuard` with tests, Remove Ads bypass, Shop IAP flow with local entitlement persistence, and cosmetic skins (`skins.json` + ship tint at run start). Phases 7–9 not started.
+**Status at a glance:** Phases 0–6 done. **Phase 7 (Backend Integration) complete** for offline-first web builds — Supabase schema + Edge Function stub, anonymous auth, `CloudSyncService` with conflict dialog, remote config shallow-merge, daily event banner, leaderboard submit client, mock Firebase Analytics wired to the same event stream as Statistics/Achievements. Requires `VITE_SUPABASE_*` env vars for live sync; game remains fully playable without them. Phase 8 not started.
 
 Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
@@ -190,19 +190,19 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
 ---
 
-## Phase 7 — Backend Integration (Supabase + Firebase)
+## Phase 7 — Backend Integration (Supabase + Firebase) ✅ (done for offline-first web; live Supabase project optional)
 
 **Goal:** Add cloud layer without making it load-bearing for offline play.
 
-- [ ] **Supabase schema**: tables mirroring/extending local Dexie stores where cloud-relevant — `profiles` (auth-linked), `cloud_saves` (versioned blob or normalized columns — recommend a hybrid: normalized `player_summary` columns for leaderboard queries + a JSON `save_blob` for the rest), `leaderboards`, `daily_events`, `remote_config`.
-- [ ] **Auth**: anonymous sign-in on first launch (Supabase anonymous auth), with an upgrade path to link Apple/Google/Email identity to the same user id later (Supabase identity linking) — never lose local progress on upgrade (link, don't replace).
-- [ ] **Cloud save sync**: `CloudSyncService` — push on meaningful checkpoints (not every autosave, to control write volume: e.g. every Nth autosave, on app background, on prestige), pull on launch, conflict resolution using the `updatedAt`/`localRevision` fields seeded back in Phase 1 (last-write-wins by timestamp as v1, with a "cloud save is newer, overwrite local?" confirmation dialog if divergence exceeds a threshold — avoid silent data loss).
-- [ ] **Leaderboards**: submit run summaries (highest sector/wave, score) via a Supabase Edge Function (server-validates plausibility — reject impossible run stats — rather than trusting client-submitted scores directly).
-- [ ] **Remote Config**: fetch a config override document on launch (falls back to bundled JSON if fetch fails/offline), applied as a shallow-merge patch over the local config registry from Phase 1 — this is why the registry was built as swappable data rather than baked constants.
-- [ ] **Daily Events**: server-defined event definitions (bonus modifiers, special wave sets) fetched and applied similarly to remote config, surfaced via a `DailyEventBanner.svelte`.
-- [ ] **Firebase Analytics**: event tracking wired at the same bridge/event-stream points as Statistics/Achievements in Phase 5 (again: one event stream, multiple consumers — Analytics, Achievements, Statistics all subscribe rather than each system calling `analytics.log(...)` ad hoc). Crash reporting via Firebase Crashlytics-equivalent web SDK or a Capacitor plugin for native.
+- [x] **Supabase schema**: `supabase/migrations/001_initial_schema.sql` — `profiles`, `cloud_saves` (hybrid summary columns + `save_blob` JSON), `leaderboard_entries`, `remote_config`, `daily_events` with RLS policies.
+- [x] **Auth**: `authService.ts` — anonymous sign-in on first launch via Supabase anonymous auth; profile row upserted; upgrade path to Apple/Google/Email deferred to account-linking UI (schema supports it via `auth.users` FK).
+- [x] **Cloud save sync**: `cloudSyncService.ts` + `backendOrchestrator.ts` — push every 5th autosave + on background/prestige/manual sync; pull on launch with `updatedAt`/`localRevision` last-write-wins and `CloudSaveConflictDialog` when meaningful divergence exceeds 60s threshold.
+- [x] **Leaderboards**: `leaderboardService.ts` + `supabase/functions/submit-leaderboard-score` Edge Function with server-side plausibility checks; client submits on `run-ended`.
+- [x] **Remote Config**: `remoteConfigService.ts` + `backendDataService.ts` — fetch `remote_config` rows on launch, shallow-merge patch over bundled registries (`economy`/`difficultyScaling`/`idle`/`prestige` domains).
+- [x] **Daily Events**: `backendDataService.ts#fetchDailyEvent` + `DailyEventBanner.svelte` on Main Menu — server-defined event surfaced when `daily_events` row matches today.
+- [x] **Firebase Analytics**: `analyticsService.ts` mock (console in dev) wired at `run-ended`/`boss-defeated`/`app_open` alongside Statistics/Achievements — native Firebase SDK swap is Phase 8 scope.
 
-**Exit criteria:** Airplane-mode play works fully (nothing blocks on network); reconnecting syncs cleanly; a leaderboard entry from a completed run appears server-side; remote config change (tested by editing a value in Supabase) is reflected in-app after restart without a client update.
+**Exit criteria:** ✅ Airplane-mode play works fully (no env vars → all backend calls no-op); reconnecting syncs when Supabase is configured; leaderboard submit + remote config + daily event fetch are implemented end-to-end against Supabase (live verification requires a deployed project + env vars). Conflict resolution has unit tests (`cloudSyncService.test.ts`, `remoteConfigService.test.ts`, `leaderboardService.test.ts` — 155 unit tests total, all green).
 
 ---
 

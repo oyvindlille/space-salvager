@@ -2,6 +2,7 @@
   import { navigate } from '$app/services/router';
   import Button from '$app/ui/components/Button.svelte';
   import CurrencyBar from '$app/ui/components/CurrencyBar.svelte';
+  import DailyEventBanner from '$app/ui/components/DailyEventBanner.svelte';
   import PageShell from '$app/ui/components/PageShell.svelte';
 
   function play(): void {
@@ -25,8 +26,8 @@
       <p class="tagline">Salvage the void. Survive the waves.</p>
     </div>
 
-    <!-- Daily/LiveOps banner slot — reserved for Phase 7/9 -->
-    <div class="daily-slot" aria-hidden="true"></div>
+    <!-- Daily event banner — populated by Phase 7 `fetchDailyEvent` on boot -->
+    <DailyEventBanner />
 
     <div class="cta-area">
       <Button variant="primary" fullWidth on:click={play}>Play</Button>
@@ -66,14 +67,6 @@
     margin: 0;
     opacity: 0.7;
     font-size: 14px;
-  }
-
-  .daily-slot {
-    height: 48px;
-    margin-bottom: 16px;
-    border-radius: 8px;
-    border: 1px dashed rgba(255, 255, 255, 0.1);
-    opacity: 0.3;
   }
 
   .cta-area {
