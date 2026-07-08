@@ -149,12 +149,20 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
 **Goal:** Everything outside gameplay: menus, navigation, settings, achievements, statistics, inventory — polish pass on Svelte app shell.
 
-- [ ] **Navigation**: a small router (SvelteKit not required per spec's stack list — plain Vite+Svelte suggests a lightweight custom router or `svelte-spa-router`) with routes for Main Menu, Run HUD (hosts PhaserHost), Run Summary, Hangar/Research/DroneBay/WeaponLab/ArtifactVault/Crew, Inventory, Achievements, Statistics, Settings, Shop.
-- [ ] **Settings**: audio volume groups (Music/Effects/UI) wired to Howler group gain, control sensitivity, accessibility toggles (colorblind palette, reduced screen shake/flash — reasonable inference from "Accessibility Options" in Future Expansion, worth doing early since retrofitting flash/shake control later touches every particle effect).
-- [ ] **Achievements**: `AchievementConfig` (id, condition type, threshold, reward) + `AchievementSystem` evaluated against `Statistics` store on relevant events (run-ended, boss-defeated, purchase, etc.) via the bridge, rather than polled every frame.
-- [ ] **Statistics**: dashboard reading the `statistics` Dexie table (Runs Started/Won/Lost, Highest Wave/Sector, Total Enemies, Credits Earned, Damage Done, Ads Watched, Purchases, Weapons Used, Bosses Defeated, Play Time) — write-side increments happen at the same bridge events achievements listen to (share one `StatsTracker` service so both consume a single event stream instead of duplicating listeners).
-- [ ] **Inventory**: view of owned weapons/artifacts/drones/skins with equip/unequip flows feeding into run-start loadout selection.
-- [ ] **Loadout/run-start flow**: pre-run screen to pick starting weapon + equipped artifacts (max 3) + drone(s), validated against unlocked inventory.
+**See [`docs/ui-plan.md`](docs/ui-plan.md) for the full screen inventory, navigation hierarchy, dialog spec, HUD layout, and component list — this section only tracks phase-level sequencing.** That doc is the authoritative task list for this phase; treat the items below as a summary.
+
+- [ ] **Navigation**: router + route table + bottom tab bar (Play/Base/Shop/Inventory/Settings) — see `docs/ui-plan.md` §3.
+- [ ] **In-run HUD & dialogs**: HUD overlay, pause overlay, upgrade choice dialog, boss intro banner — see `docs/ui-plan.md` §4.
+- [ ] **Main Menu, Loadout, Run Summary pages** — see `docs/ui-plan.md` §5.1, §5.5, §5.8.
+- [ ] **Base page** (Hangar/Research/Drone Bay/Weapon Lab/Artifact Vault/Crew as one tabbed page, not six routes) — see `docs/ui-plan.md` §5.2.
+- [ ] **Shop page** — see `docs/ui-plan.md` §5.3.
+- [ ] **Settings**: audio volume groups (Music/Effects/UI) wired to Howler group gain, control sensitivity, accessibility toggles (colorblind palette, reduced screen shake/flash — reasonable inference from "Accessibility Options" in Future Expansion, worth doing early since retrofitting flash/shake control later touches every particle effect) — see `docs/ui-plan.md` §5.6.
+- [ ] **Achievements**: `AchievementConfig` (id, condition type, threshold, reward) + `AchievementSystem` evaluated against `Statistics` store on relevant events (run-ended, boss-defeated, purchase, etc.) via the bridge, rather than polled every frame — see `docs/ui-plan.md` §5.7.
+- [ ] **Statistics**: dashboard reading the `statistics` Dexie table (Runs Started/Won/Lost, Highest Wave/Sector, Total Enemies, Credits Earned, Damage Done, Ads Watched, Purchases, Weapons Used, Bosses Defeated, Play Time) — write-side increments happen at the same bridge events achievements listen to (share one `StatsTracker` service so both consume a single event stream instead of duplicating listeners) — see `docs/ui-plan.md` §5.7.
+- [ ] **Inventory**: view of owned weapons/artifacts/drones/skins with equip/unequip flows feeding into run-start loadout selection — see `docs/ui-plan.md` §5.4.
+- [ ] **Shared component library** (Button, CurrencyPill, Card, Dialog, TabBar, ProgressBar, etc.) — see `docs/ui-plan.md` §7. Build these before page-specific layouts so all six Base sub-views and Shop/Inventory feel like one system.
+
+**Open decisions before starting this phase:** three UX calls are flagged as needing your sign-off in `docs/ui-plan.md` §10 (Base page structure, research tree visualization approach, Achievements/Statistics as tabs or not).
 
 **Exit criteria:** A player can navigate the entire app without touching gameplay code, all stats/achievements update correctly from real runs, settings persist and take effect immediately.
 
