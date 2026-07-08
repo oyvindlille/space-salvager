@@ -809,6 +809,21 @@ Crew
 
 Idle bonuses.
 
+_Implementation note (Phase 4): all six are config-driven cost curves (`cost(level) = baseCost *
+costGrowth ^ level`, see `game/economy/costCurve.ts`) spent via `app/services/
+metaProgressionService.ts` and rendered by minimally-styled Svelte pages behind a stopgap tabbed
+"Base" screen (`App.svelte`) — Phase 5 owns the real nav/shared component library. Hangar levels
+raise base Stats-model modifiers (flat/percent, per `HangarNodeConfig`) applied at run start exactly
+like artifacts. Drone Bay/Weapon Lab are one-time unlocks (not leveled) that add to Inventory's
+owned-id lists; owned drones permanently start every run as companion mounts, and one owned weapon
+can be equipped as the run's starting weapon (`equippedWeaponIds[0]`, matching the existing
+single-weapon-loadout gameplay model rather than a multi-weapon loadout). Artifact Vault's "increase
+capacity" is `capacity = baseCapacity + level * capacityPerLevel` (base 3, +1/level, 5 levels) —
+acquiring artifacts beyond the two starters isn't implemented yet (no loot drops/legendary chests
+until Phase 6), so the Vault only equips/unequips within capacity today. Crew's "idle bonuses" are
+flat Credits/Research-per-hour rates feeding directly into the Idle Mechanics calculation below —
+see that section for the formula._
+
 ---
 
 # Research Tree
@@ -837,6 +852,15 @@ Missiles
 
 Exploration
 
+_Implementation note (Phase 4): each branch has 3 tiers (36 nodes total) chained by a single linear
+prerequisite (tier 2 requires tier 1, tier 3 requires tier 2) rather than a wider/branching graph —
+`ResearchNodeConfig.prerequisiteIds` supports arbitrary graphs so this can grow later without a
+schema change. Each node grants one `statModifier` effect (flat or percent) applied to the Stats
+model at run start, spent with Research currency, unlocked via `game/systems/researchTree.ts`'s pure
+`canUnlockNode` (not already unlocked + all prerequisites unlocked + affordable). The in-app tree
+view (`ResearchLabPage.svelte`) is a flat list grouped by branch, not a canvas/SVG node graph —
+deferred to Phase 5 polish._
+
 ---
 
 # Idle Mechanics
@@ -858,6 +882,18 @@ Premium
 Offline reward
 
 Can be doubled by watching rewarded ad.
+
+_Implementation note (Phase 4): formalized as `game/economy/idleRewards.ts#computeIdleRewards`,
+a pure function of `cappedElapsedMs = min(now - lastSeenAt, hasPremium ? 24h : 8h)` (satisfying "8
+hours / 24 hours premium" literally), Crew's flat Credits/Research-per-hour rates
+(`IdleConfig.baseCreditsPerHour`/`baseResearchPerHour` plus whatever's been hired in the Crew
+screen), and a "last-run pace" heuristic — `IdleConfig.lastRunHeuristicWeight` (0.25 by default)
+times the most recent `RunHistory` row's Credits-earned-per-hour pace, added on top of the base+Crew
+rate. `app/services/idleRewardService.ts` runs this once on app boot (comparing against
+`PlayerRecord.lastSeenAt`, bumped to now afterward) and grants the result; `OfflineRewardDialog.svelte`
+displays it. The "watch ad to double" CTA is present but disabled/stubbed (`doubleIdleReward` is an
+explicit no-op) since AdMob doesn't exist until Phase 6 — `settings.hasPremium` is likewise a stub
+boolean until real IAP entitlement lands then._
 
 ---
 
@@ -890,6 +926,21 @@ Higher rarity
 New enemies
 
 New bosses
+
+_Implementation note (Phase 4): `PrestigeConfig` gates on `sectorReached >= minSectorToPrestige`
+(5) and awards `salvageTokensBase + salvageTokensPerSector * sectorReached` Salvage Tokens (10 base
++ 5/sector by default — `game/economy/prestigeFormula.ts`, pure/unit-tested). `prestigeService.ts`
+resets Credits to 0 and Inventory's owned/equipped weapon ids (Weapons + run-upgrade-derived loadout
+state), preserves Research/unlocked-research-node-ids/Salvage Tokens/owned+equipped Artifacts/owned
+Drones, and — since sector *selection* isn't consumed by gameplay yet (single-sector content, see
+the Enemy Types/Boss Design notes above) — "unlocks new sectors" is implemented as adding every
+currently-authored `SectorConfig` to `PlayerRecord.unlockedSectors`, forward-looking data rather than
+something `WaveSystem`/`GameScene` reads today. Hangar levels and Crew levels are deliberately NOT
+reset (this spec section doesn't list them either way; they're treated as permanent Credits sinks
+like Research rather than run-scoped state like Credits/Weapons — revisit if that reading is wrong).
+Because sector progression isn't wired into gameplay, `sectorReached` never advances through normal
+play yet, so Prestige is real and tested but not naturally reachable without directly setting
+`sectorReached` — see plan.md's Phase 4 notes._
 
 ---
 
@@ -930,6 +981,15 @@ None.
 Avoid premium currency complexity.
 
 Everything purchasable through gameplay.
+
+_Implementation note (Phase 4): the per-run Credits payout formula (function of duration, kills,
+waves cleared, and difficulty) is formalized in `game/economy/creditsFormula.ts#calculateCredits`:
+a base curve (`creditsBase + creditsPerSecondSurvived * seconds + creditsPerKill * kills +
+creditsPerWaveCleared * wavesCleared`) scaled by `1 + creditsDifficultyBonusPct * (difficultyMultiplier
+- 1)`, where `difficultyMultiplier` is `DifficultyScalingConfig`'s enemy-health multiplier at the
+moment the run ended — so two equally-long runs pay out differently if one survived into much higher
+difficulty. Pure and unit-tested; all coefficients live in `EconomyConfig`, ready for a Phase 7
+Supabase Remote Config override._
 
 ---
 
