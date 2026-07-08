@@ -4,7 +4,7 @@ This plan turns `spec.md` into a buildable roadmap. It is organized into sequent
 
 Every actionable item below is a checkbox — check it off (`- [x]`) only once it's actually implemented and verified, not just started. Update this file as work lands so it stays an accurate progress tracker, not just a plan.
 
-**Status at a glance:** Phase 0 (scaffolding) essentially done; Phase 1 (architecture foundations) in progress — config loader/registry and the Svelte↔Phaser bridge exist in skeleton form, ECS/Stats/RNG/save-system not started. Phases 2-9 not started.
+**Status at a glance:** Phase 0 (scaffolding) essentially done; Phase 1 (architecture foundations) in progress — config loader/registry and the Svelte↔Phaser bridge exist in skeleton form; Stats model, seeded RNG, save system skeleton (schema/Dexie/migrations/SaveManager), and the three Svelte stores (`runStore`/`playerStore`/`metaStore`) now exist too. Remaining in Phase 1: additional config domain schemas, the ECS entity/component/system skeleton, and wiring the save system into real app lifecycle events. Phases 2-9 not started.
 
 Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
@@ -64,7 +64,7 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 ### 1.2 Svelte ⇄ Phaser bridge
 
 - [x] `app/services/gameBridge.ts`: typed event bus (hand-rolled), the ONLY communication channel between the two worlds. Currently defines `start-run`/`pause`/`resume`/`quit-to-menu` commands and `game-ready`/`hud-tick`/`run-ended` events — extend with `select-upgrade`, `player-stats-changed`, `level-up`, `boss-spawned`, `wave-changed` as those systems land.
-- [ ] Svelte stores (`app/stores/`) subscribing to bridge events and exposing reactive state (`runStore`, `playerStore`, `metaStore`) — not yet created; HUD/UI still has nothing to bind to.
+- [x] Svelte stores (`app/stores/`): `runStore` (in-run HUD state, driven by bridge events), `playerStore` and `metaStore` (persistent Player/Inventory/Statistics records, loaded from Dexie via a `load()` call) — created, but no UI binds to them yet and nothing calls `load()` on app boot.
 - [x] `PhaserHost.svelte`: mounts/destroys the Phaser `Game` instance inside a portrait-locked parent using `Scale.FIT`.
 - [x] Ownership decided and documented: Phaser owns gameplay state during a run; Svelte owns meta/progression + persistence orchestration; single `run-ended` payload hands off results (no chatty per-frame sync).
 
@@ -72,22 +72,22 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
 - [ ] Lightweight custom ECS: entities as Phaser `GameObject`s tagged with plain-data components (`HealthComponent`, `MovementComponent`, `WeaponMountComponent`) in a component registry keyed by entity id. _(Not started — `GameScene` currently moves the placeholder ship with ad hoc logic, no component/system separation yet.)_
 - [ ] Systems as plain `update(dt)` classes: `MovementSystem`, `CollisionSystem`, `WeaponSystem`, `DamageSystem`, `XPPickupSystem`, `StatusEffectSystem`.
-- [ ] Core `Stats` model (base + additive + multiplicative modifier layers): `finalStat = (base + sum(flat)) * product(1 + percent)`.
-- [ ] Deterministic RNG: seeded PRNG (`game/utils/rng.ts`, e.g. mulberry32), seed stored per run for reproducibility.
+- [x] Core `Stats` model (base + additive + multiplicative modifier layers): `finalStat = (base + sum(flat)) * product(1 + percent)`. Implemented as `game/systems/stats.ts` (`Stat`, `StatSheet<K>`, `createPlayerStatSheet`) covering all 14 `PlayerStatKey`s from `spec.md`, unit-tested.
+- [x] Deterministic RNG: seeded PRNG (`game/utils/rng.ts`, mulberry32 via `createRng(seed)`, plus `rngInt`/`weightedPick` helpers for upgrade rarity rolls), unit-tested. Seed-per-run storage lands with `RunSystem` in Phase 2.
 
 ### 1.4 Save system skeleton
 
-- [ ] `game/save/schema.ts`: versioned save shape (`SAVE_VERSION`) covering Player, Inventory, Artifacts, Settings, Achievements, Statistics.
-- [ ] `game/save/dexie.ts`: Dexie database definition with one table per store, versioned `.version(n).stores(...)` migration chain.
-- [ ] `game/save/migrations/`: one file per version bump, pure `(oldShape) => newShape` functions.
-- [ ] `game/save/saveManager.ts`: debounced 30s autosave + explicit triggers (pause, exit, purchase, death), single in-flight write guard.
-- [ ] Local-first: schema carries `updatedAt`/`localRevision` fields up front so Phase 7 cloud sync doesn't require a migration.
+- [x] `game/save/schema.ts`: versioned save shape (`SAVE_VERSION`) covering Player, RunHistory, Inventory, Artifacts, Settings, Achievements, Statistics, each with a `createDefault*Record` factory.
+- [x] `game/save/dexie.ts`: Dexie database definition (`SpaceSalvagerDatabase`) with one table per store, `.version(1).stores(...)`, smoke-tested against `fake-indexeddb`.
+- [x] `game/save/migrations/`: `migrateToLatest(fromVersion, data)` runner keyed by from-version, currently an empty map since `SAVE_VERSION` is still 1 — the first real migration function lands whenever it's next bumped.
+- [x] `game/save/saveManager.ts`: `SaveManager` — 30s autosave interval + a `save()` entry point for explicit triggers (pause, exit, purchase, death), single in-flight guard that coalesces concurrent calls into one follow-up save. Unit-tested; not yet wired to real app lifecycle events or to a real Dexie-writing `persist` function.
+- [x] Local-first: schema carries `updatedAt`/`localRevision` fields up front so Phase 7 cloud sync doesn't require a migration.
 
 **Exit criteria:**
 
 - [x] A `Bootstrap` scene loads and validates all starter JSON.
 - [x] An empty `GameScene` runs a draggable placeholder ship using the bridge for start/pause wiring (pause/resume commands are wired; not yet exercised by real UI).
-- [ ] Closing/reopening the app preserves a trivial piece of state via Dexie — blocked on 1.4 (save system not started).
+- [ ] Closing/reopening the app preserves a trivial piece of state via Dexie — schema/DB/SaveManager now exist and are tested in isolation, but nothing in `main.ts`/`App.svelte` yet calls `playerStore.load()` or wires `SaveManager` to real triggers, so this isn't exercised end-to-end yet.
 
 ---
 
@@ -227,7 +227,7 @@ Not required for v1 ship, but architecture from earlier phases should not preclu
 
 ## Cross-Cutting Concerns (apply throughout, not a phase)
 
-- [ ] **Testing pyramid**: unit tests for pure logic (stat math, cost curves, RNG-driven rolls, save migrations) at every phase; integration tests for system interactions (wave→spawn→collision→XP) added as those systems land; a handful of Playwright e2e smoke tests (start run → survive → level up → die → see summary) once Phase 2 lands, kept green through every later phase since it's the cheapest regression net for the core loop. _(Vitest unit-testing convention started in Phase 0 with `registry.test.ts` — e2e smoke tests not yet added.)_
+- [ ] **Testing pyramid**: unit tests for pure logic (stat math, cost curves, RNG-driven rolls, save migrations) at every phase; integration tests for system interactions (wave→spawn→collision→XP) added as those systems land; a handful of Playwright e2e smoke tests (start run → survive → level up → die → see summary) once Phase 2 lands, kept green through every later phase since it's the cheapest regression net for the core loop. _(Vitest unit-testing convention started in Phase 0 with `registry.test.ts`, now also covering `rng`, `stats`, `save/migrations`, `save/saveManager`, `save/dexie` (via `fake-indexeddb`) — e2e smoke tests not yet added.)_
 - [ ] **Performance budget**: object pooling for projectiles/enemies/pickups/particles from Phase 2 onward (retrofitting pooling later is expensive) — introduced immediately.
 - [ ] **Config validation in CI**: run the Zod schema validation over all JSON in `public/config/**` as a CI step so a malformed content file fails the build, not a player's runtime. _(Validation itself exists via `game/config/loader.ts`; not yet wired into a CI step since CI doesn't exist yet — see Phase 0 item 6.)_
 - [ ] **Feature flags**: gate incomplete systems (e.g., Prestige before Phase 4 is done, Ads before Phase 6) behind simple boolean flags in a `FeatureFlags` config so `main` stays shippable/demoable at every phase boundary.

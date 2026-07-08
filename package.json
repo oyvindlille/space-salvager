@@ -21,14 +21,15 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@eslint/js": "^9.9.0",
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@tsconfig/svelte": "^5.0.8",
     "@types/howler": "^2.2.11",
     "@types/node": "^24.13.2",
-    "@eslint/js": "^9.9.0",
     "eslint": "^9.9.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-svelte": "^2.43.0",
+    "fake-indexeddb": "^6.2.5",
     "globals": "^15.9.0",
     "jsdom": "^25.0.0",
     "prettier": "^3.3.3",
