@@ -600,6 +600,14 @@ Critical Module V5
 
 Prism Laser
 
+_Implementation note (Phase 3): built as a single-weapon evolution, not a two-weapon/module fusion —
+`WeaponConfig.evolution` is `{ evolvedWeaponId, requiresArtifactId }`, so a weapon evolves once it
+hits level 5 and the player has the named artifact equipped, rather than combining two maxed
+weapons/modules as the "Laser V5 + Critical Module V5 → Prism Laser" example implies. Revisit if a
+real two-input fusion mechanic is wanted later; per-level stat curves (`perLevelDamagePct`,
+`perLevelCooldownReductionPct`) live directly on `WeaponConfig` rather than a separate per-level
+table._
+
 ---
 
 # Upgrades During Run
@@ -668,6 +676,13 @@ Drone Controller
 
 Start with Drone
 
+_Implementation note (Phase 3): the "equips 3" cap and a real equip-selection flow are Phase 4 meta
+progression scope (Artifact Vault) which doesn't exist yet. As a stopgap, `GameScene.startRun`
+auto-equips every artifact in the content registry (all of it, not capped at 3) unless the
+`start-run` bridge command's `artifactIds` payload says otherwise, and the default Inventory record
+seeds the two starter artifacts above as owned+equipped. Revisit once Phase 4 adds real
+ownership/equip-slot UI — the cap should be enforced there, not by content registry size._
+
 ---
 
 # Enemy Types
@@ -703,6 +718,14 @@ Mini boss
 Boss
 
 Unique mechanics
+
+_Implementation note (Phase 3): Elite shipped as a per-spawn affix roll (`WaveConfig.eliteChance` +
+`DifficultyScalingConfig.eliteAffix`) applied to any of Scout/Tank/Shooter/Kamikaze/Swarm — a
+health/damage/xp multiplier plus a distinct tint/size — rather than a distinct "mini boss" enemy
+entity with its own config/kit. This matches "a normal enemy type with affixes applied" more than a
+bespoke mini-boss; revisit if Elites should get unique behavior beyond stat scaling. Boss patterns
+implemented so far are `projectile_spread`/`laser_sweep`/`missile_barrage` (see "Boss Fights" below)
+— Summons/Shield phases/Area denial are not yet built._
 
 ---
 
@@ -747,6 +770,16 @@ Shield phases
 Area denial
 
 Unique drops
+
+_Implementation note (Phase 3): `BossConfig.phases[].patterns` (already `string[]` since Phase 1) is
+now interpreted by a small pure pattern registry (`game/systems/bossPatterns.ts`) covering
+`projectile_spread`/`laser_sweep`/`missile_barrage` — the boss picks its active phase by current hp
+fraction against each phase's `hpThreshold`, then fires a random pattern from that phase's list on
+an `attackIntervalMs` cadence. Summons/Shield phases/Area denial patterns aren't implemented yet;
+add them to the registry (and to a boss's `patterns` content) when they're needed — the dispatch
+mechanism doesn't need to change. "Boss every five minutes" is approximated by `WaveConfig.bossTrigger`
+on the content-authored wave sequence rather than a literal 5-minute timer; single-sector content
+currently has exactly one boss spawn per run (see plan.md's Phase 3 known simplifications)._
 
 ---
 
