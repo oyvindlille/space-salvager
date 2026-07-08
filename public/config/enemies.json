@@ -1,0 +1,10 @@
+[
+  {
+    "id": "scout",
+    "version": 1,
+    "name": "Scout",
+    "health": 12,
+    "moveSpeed": 90,
+    "contactDamage": 5
+  }
+]

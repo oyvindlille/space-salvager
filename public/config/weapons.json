@@ -1,0 +1,11 @@
+[
+  {
+    "id": "pulse_cannon",
+    "version": 1,
+    "name": "Pulse Cannon",
+    "damage": 8,
+    "cooldownMs": 500,
+    "projectileSpeed": 480,
+    "projectileCount": 1
+  }
+]
