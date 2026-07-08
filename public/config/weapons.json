@@ -7,5 +7,14 @@
     "cooldownMs": 500,
     "projectileSpeed": 480,
     "projectileCount": 1
+  },
+  {
+    "id": "laser_beam",
+    "version": 1,
+    "name": "Laser Beam",
+    "damage": 3,
+    "cooldownMs": 100,
+    "projectileSpeed": 900,
+    "projectileCount": 1
   }
 ]

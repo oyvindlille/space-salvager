@@ -1,0 +1,13 @@
+[
+  {
+    "id": "default",
+    "version": 1,
+    "perMinute": {
+      "enemyHealthPct": 0.08,
+      "enemyDamagePct": 0.05,
+      "spawnCountPct": 0.1,
+      "eliteChancePct": 0.02,
+      "bossHealthPct": 0.15
+    }
+  }
+]

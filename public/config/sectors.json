@@ -1,0 +1,47 @@
+[
+  {
+    "id": "sector_1",
+    "version": 1,
+    "name": "Debris Field",
+    "order": 1,
+    "unlockRequiresSectorId": null,
+    "enemyIds": ["scout", "tank", "shooter"],
+    "bossId": "salvage_warden"
+  },
+  {
+    "id": "sector_2",
+    "version": 1,
+    "name": "Ion Storm Belt",
+    "order": 2,
+    "unlockRequiresSectorId": "sector_1",
+    "enemyIds": ["scout", "tank", "shooter"],
+    "bossId": "salvage_warden"
+  },
+  {
+    "id": "sector_3",
+    "version": 1,
+    "name": "Derelict Convoy",
+    "order": 3,
+    "unlockRequiresSectorId": "sector_2",
+    "enemyIds": ["scout", "tank", "shooter"],
+    "bossId": "salvage_warden"
+  },
+  {
+    "id": "sector_4",
+    "version": 1,
+    "name": "Pirate Blockade",
+    "order": 4,
+    "unlockRequiresSectorId": "sector_3",
+    "enemyIds": ["scout", "tank", "shooter"],
+    "bossId": "salvage_warden"
+  },
+  {
+    "id": "sector_5",
+    "version": 1,
+    "name": "Core Reactor Ruins",
+    "order": 5,
+    "unlockRequiresSectorId": "sector_4",
+    "enemyIds": ["scout", "tank", "shooter"],
+    "bossId": "salvage_warden"
+  }
+]

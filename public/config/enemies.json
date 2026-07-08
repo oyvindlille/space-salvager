@@ -6,5 +6,21 @@
     "health": 12,
     "moveSpeed": 90,
     "contactDamage": 5
+  },
+  {
+    "id": "tank",
+    "version": 1,
+    "name": "Tank",
+    "health": 60,
+    "moveSpeed": 35,
+    "contactDamage": 12
+  },
+  {
+    "id": "shooter",
+    "version": 1,
+    "name": "Shooter",
+    "health": 18,
+    "moveSpeed": 50,
+    "contactDamage": 4
   }
 ]

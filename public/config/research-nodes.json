@@ -1,0 +1,110 @@
+[
+  {
+    "id": "research_damage_1",
+    "version": 1,
+    "branch": "damage",
+    "name": "Weapon Calibration",
+    "cost": 50,
+    "prerequisiteIds": [],
+    "effect": { "stat": "criticalDamage", "modifierType": "percent", "amount": 0.05 }
+  },
+  {
+    "id": "research_defense_1",
+    "version": 1,
+    "branch": "defense",
+    "name": "Hull Plating",
+    "cost": 50,
+    "prerequisiteIds": [],
+    "effect": { "stat": "armor", "modifierType": "flat", "amount": 5 }
+  },
+  {
+    "id": "research_economy_1",
+    "version": 1,
+    "branch": "economy",
+    "name": "Salvage Efficiency",
+    "cost": 50,
+    "prerequisiteIds": [],
+    "effect": { "stat": "creditGain", "modifierType": "percent", "amount": 0.05 }
+  },
+  {
+    "id": "research_utility_1",
+    "version": 1,
+    "branch": "utility",
+    "name": "Cargo Magnets",
+    "cost": 50,
+    "prerequisiteIds": [],
+    "effect": { "stat": "pickupRadius", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_luck_1",
+    "version": 1,
+    "branch": "luck",
+    "name": "Lucky Charm",
+    "cost": 50,
+    "prerequisiteIds": [],
+    "effect": { "stat": "luck", "modifierType": "flat", "amount": 1 }
+  },
+  {
+    "id": "research_xp_1",
+    "version": 1,
+    "branch": "xp",
+    "name": "Data Archives",
+    "cost": 50,
+    "prerequisiteIds": [],
+    "effect": { "stat": "xpGain", "modifierType": "percent", "amount": 0.05 }
+  },
+  {
+    "id": "research_movement_1",
+    "version": 1,
+    "branch": "movement",
+    "name": "Thruster Tuning",
+    "cost": 50,
+    "prerequisiteIds": [],
+    "effect": { "stat": "movementSpeed", "modifierType": "percent", "amount": 0.05 }
+  },
+  {
+    "id": "research_critical_1",
+    "version": 1,
+    "branch": "critical",
+    "name": "Targeting Array",
+    "cost": 50,
+    "prerequisiteIds": [],
+    "effect": { "stat": "criticalChance", "modifierType": "percent", "amount": 0.05 }
+  },
+  {
+    "id": "research_drones_1",
+    "version": 1,
+    "branch": "drones",
+    "name": "Drone Fabrication",
+    "cost": 75,
+    "prerequisiteIds": [],
+    "effect": { "stat": "fireRate", "modifierType": "percent", "amount": 0.03 }
+  },
+  {
+    "id": "research_lasers_1",
+    "version": 1,
+    "branch": "lasers",
+    "name": "Focused Optics",
+    "cost": 75,
+    "prerequisiteIds": [],
+    "effect": { "stat": "projectileSpeed", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_missiles_1",
+    "version": 1,
+    "branch": "missiles",
+    "name": "Warhead Refinement",
+    "cost": 75,
+    "prerequisiteIds": [],
+    "effect": { "stat": "projectileSize", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_exploration_1",
+    "version": 1,
+    "branch": "exploration",
+    "name": "Star Charts",
+    "cost": 75,
+    "prerequisiteIds": [],
+    "effect": { "stat": "salvageMultiplier", "modifierType": "percent", "amount": 0.05 }
+  }
+]

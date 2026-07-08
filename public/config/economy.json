@@ -1,0 +1,10 @@
+[
+  {
+    "id": "default",
+    "version": 1,
+    "creditsBase": 10,
+    "creditsPerSecondSurvived": 0.5,
+    "creditsPerKill": 1,
+    "creditsPerWaveCleared": 25
+  }
+]

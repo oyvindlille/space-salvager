@@ -1,0 +1,20 @@
+[
+  {
+    "id": "broken_ai_core",
+    "version": 1,
+    "name": "Broken AI Core",
+    "description": "+20% XP Gain",
+    "effects": [
+      { "kind": "statModifier", "stat": "xpGain", "modifierType": "percent", "amount": 0.2 }
+    ]
+  },
+  {
+    "id": "quantum_battery",
+    "version": 1,
+    "name": "Quantum Battery",
+    "description": "+10% Fire Rate",
+    "effects": [
+      { "kind": "statModifier", "stat": "fireRate", "modifierType": "percent", "amount": 0.1 }
+    ]
+  }
+]

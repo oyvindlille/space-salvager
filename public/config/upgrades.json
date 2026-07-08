@@ -1,0 +1,97 @@
+[
+  {
+    "id": "fire_rate_up",
+    "version": 1,
+    "name": "+20% Fire Rate",
+    "description": "Increases fire rate by 20%.",
+    "rarity": "common",
+    "effects": [
+      { "kind": "statModifier", "stat": "fireRate", "modifierType": "percent", "amount": 0.2 }
+    ]
+  },
+  {
+    "id": "damage_up",
+    "version": 1,
+    "name": "+15% Damage",
+    "description": "Increases weapon damage by 15%.",
+    "rarity": "common",
+    "effects": [
+      {
+        "kind": "statModifier",
+        "stat": "criticalDamage",
+        "modifierType": "percent",
+        "amount": 0.15
+      }
+    ]
+  },
+  {
+    "id": "extra_projectile",
+    "version": 1,
+    "name": "+1 Projectile",
+    "description": "Weapons fire one additional projectile.",
+    "rarity": "rare",
+    "effects": [{ "kind": "special", "effectId": "extra_projectile" }]
+  },
+  {
+    "id": "projectiles_bounce",
+    "version": 1,
+    "name": "Projectiles Bounce",
+    "description": "Projectiles bounce to a nearby enemy on impact.",
+    "rarity": "rare",
+    "effects": [{ "kind": "special", "effectId": "projectile_bounce" }]
+  },
+  {
+    "id": "enemies_explode",
+    "version": 1,
+    "name": "Enemies Explode",
+    "description": "Enemies explode on death, damaging nearby enemies.",
+    "rarity": "epic",
+    "effects": [{ "kind": "special", "effectId": "explode_on_death" }]
+  },
+  {
+    "id": "gain_shield",
+    "version": 1,
+    "name": "Gain Shield",
+    "description": "Grants a regenerating shield.",
+    "rarity": "rare",
+    "effects": [{ "kind": "statModifier", "stat": "shield", "modifierType": "flat", "amount": 25 }]
+  },
+  {
+    "id": "pickup_radius_up",
+    "version": 1,
+    "name": "Increase Pickup Radius",
+    "description": "Increases XP pickup radius by 30%.",
+    "rarity": "common",
+    "effects": [
+      { "kind": "statModifier", "stat": "pickupRadius", "modifierType": "percent", "amount": 0.3 }
+    ]
+  },
+  {
+    "id": "gain_drone",
+    "version": 1,
+    "name": "Gain Drone",
+    "description": "Summons a combat drone that fights alongside you.",
+    "rarity": "epic",
+    "effects": [{ "kind": "special", "effectId": "gain_drone" }]
+  },
+  {
+    "id": "double_crit_damage",
+    "version": 1,
+    "name": "Double Critical Damage",
+    "description": "Doubles critical hit damage.",
+    "rarity": "legendary",
+    "effects": [
+      { "kind": "statModifier", "stat": "criticalDamage", "modifierType": "percent", "amount": 1 }
+    ]
+  },
+  {
+    "id": "movement_speed_up",
+    "version": 1,
+    "name": "+10% Movement Speed",
+    "description": "Increases movement speed by 10%.",
+    "rarity": "common",
+    "effects": [
+      { "kind": "statModifier", "stat": "movementSpeed", "modifierType": "percent", "amount": 0.1 }
+    ]
+  }
+]

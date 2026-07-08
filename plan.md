@@ -4,7 +4,7 @@ This plan turns `spec.md` into a buildable roadmap. It is organized into sequent
 
 Every actionable item below is a checkbox — check it off (`- [x]`) only once it's actually implemented and verified, not just started. Update this file as work lands so it stays an accurate progress tracker, not just a plan.
 
-**Status at a glance:** Phase 0 (scaffolding) essentially done; Phase 1 (architecture foundations) in progress — config loader/registry and the Svelte↔Phaser bridge exist in skeleton form; Stats model, seeded RNG, save system skeleton (schema/Dexie/migrations/SaveManager), and the three Svelte stores (`runStore`/`playerStore`/`metaStore`) now exist too. Remaining in Phase 1: additional config domain schemas, the ECS entity/component/system skeleton, and wiring the save system into real app lifecycle events. Phases 2-9 not started.
+**Status at a glance:** Phase 0 (scaffolding) essentially done; Phase 1 (architecture foundations) nearly done — all 10 config domain schemas exist and validate a full starter data set at boot, the Svelte↔Phaser bridge and three Svelte stores are wired, Stats model, seeded RNG, and the full save system (schema/Dexie/migrations/SaveManager) are implemented and now wired into real app lifecycle events (`saveOrchestrator` loads on boot, autosaves every 30s, and saves on pause/quit/tab-close). A minimal ECS skeleton (`ComponentRegistry` + Health/Movement/WeaponMount components + Movement/Damage/Weapon systems) also landed. Remaining in Phase 1: Collision/XPPickup/StatusEffect systems (need Phaser physics groups that don't exist until Phase 2) and the Playwright/CI items tracked under Phase 0. Phases 2-9 not started.
 
 Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
@@ -55,11 +55,11 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
 ### 1.1 Config-driven data layer (parallelizable)
 
-- [ ] Define TypeScript types + Zod schemas for every config domain: `WeaponConfig` ✅, `EnemyConfig` ✅, `BossConfig`, `ArtifactConfig`, `UpgradeConfig`, `WaveConfig`, `DifficultyScalingConfig`, `EconomyConfig`, `ResearchNodeConfig`, `SectorConfig`.
-- [x] `game/config/loader.ts`: loads and validates JSON against Zod schemas at boot, throws a fatal, descriptive error on any invalid file. (Currently wired for weapons/enemies only; extend per-domain as schemas above land. Configs are served from `public/config/*.json` rather than `assets/config/**` so they're fetchable at runtime — `assets/` is reserved for pipeline-processed art/audio source per Phase 8.)
+- [x] Define TypeScript types + Zod schemas for every config domain: `WeaponConfig`, `EnemyConfig`, `BossConfig`, `ArtifactConfig`, `UpgradeConfig`, `WaveConfig`, `DifficultyScalingConfig`, `EconomyConfig`, `ResearchNodeConfig`, `SectorConfig` — all in `game/config/schemas.ts`, with a shared `statModifier`/`special` effect union reused by artifacts/upgrades/research nodes.
+- [x] `game/config/loader.ts`: loads and validates JSON against Zod schemas at boot, throws a fatal, descriptive error on any invalid file. Wired for all 10 domains via a domain→schema map (`BootstrapScene` fetches each from `public/config/*.json` — `assets/` is reserved for pipeline-processed art/audio source per Phase 8).
 - [x] `game/config/registry.ts`: in-memory indexed registry (`Map<id, T>`) — generic `ConfigRegistry<T>`, unit-tested.
 - [x] Establish JSON schema conventions: stable string `id` + `version` field, no computed/derived fields.
-- [ ] Author a full starter data set (2 weapons, 3 enemies, 1 boss, 2 artifacts, ~10 upgrades, 2 waves) — currently only 1 weapon + 1 enemy exist, enough to unblock Phase 0 wiring but not Phase 2 content work.
+- [x] Author a full starter data set: 2 weapons, 3 enemies, 1 boss (3 phases), 2 artifacts, 10 upgrades, 2 waves, plus one difficulty-scaling/economy config and 12 research nodes (one per branch) and 5 sectors — enough to unblock Phase 2 content work. Verified end-to-end in a headless browser: all 10 files fetch and validate at boot with zero console errors.
 
 ### 1.2 Svelte ⇄ Phaser bridge
 
@@ -70,8 +70,8 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
 ### 1.3 Entity/Component/System skeleton (game/)
 
-- [ ] Lightweight custom ECS: entities as Phaser `GameObject`s tagged with plain-data components (`HealthComponent`, `MovementComponent`, `WeaponMountComponent`) in a component registry keyed by entity id. _(Not started — `GameScene` currently moves the placeholder ship with ad hoc logic, no component/system separation yet.)_
-- [ ] Systems as plain `update(dt)` classes: `MovementSystem`, `CollisionSystem`, `WeaponSystem`, `DamageSystem`, `XPPickupSystem`, `StatusEffectSystem`.
+- [x] Lightweight custom ECS: `game/entities/componentRegistry.ts` (`ComponentRegistry<T>`, keyed by entity id, unit-tested) plus plain-data components (`HealthComponent`, `MovementComponent`, `WeaponMountComponent`) in `game/entities/components.ts`. _(`GameScene`'s placeholder ship still moves via ad hoc logic — wiring it onto this ECS is a Phase 2 task once real entities exist.)_
+- [~] Systems as plain `update(dt)` classes: `MovementSystem` ✅, `WeaponSystem` ✅ (cooldown ticking), `DamageSystem` ✅ (apply/clamp/isDead) — all pure and unit-tested. `CollisionSystem`, `XPPickupSystem`, `StatusEffectSystem` deferred to Phase 2/3 since they need Phaser Arcade Physics overlap groups that don't exist until the MVP run loop lands.
 - [x] Core `Stats` model (base + additive + multiplicative modifier layers): `finalStat = (base + sum(flat)) * product(1 + percent)`. Implemented as `game/systems/stats.ts` (`Stat`, `StatSheet<K>`, `createPlayerStatSheet`) covering all 14 `PlayerStatKey`s from `spec.md`, unit-tested.
 - [x] Deterministic RNG: seeded PRNG (`game/utils/rng.ts`, mulberry32 via `createRng(seed)`, plus `rngInt`/`weightedPick` helpers for upgrade rarity rolls), unit-tested. Seed-per-run storage lands with `RunSystem` in Phase 2.
 
@@ -80,14 +80,14 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 - [x] `game/save/schema.ts`: versioned save shape (`SAVE_VERSION`) covering Player, RunHistory, Inventory, Artifacts, Settings, Achievements, Statistics, each with a `createDefault*Record` factory.
 - [x] `game/save/dexie.ts`: Dexie database definition (`SpaceSalvagerDatabase`) with one table per store, `.version(1).stores(...)`, smoke-tested against `fake-indexeddb`.
 - [x] `game/save/migrations/`: `migrateToLatest(fromVersion, data)` runner keyed by from-version, currently an empty map since `SAVE_VERSION` is still 1 — the first real migration function lands whenever it's next bumped.
-- [x] `game/save/saveManager.ts`: `SaveManager` — 30s autosave interval + a `save()` entry point for explicit triggers (pause, exit, purchase, death), single in-flight guard that coalesces concurrent calls into one follow-up save. Unit-tested; not yet wired to real app lifecycle events or to a real Dexie-writing `persist` function.
+- [x] `game/save/saveManager.ts`: `SaveManager` — 30s autosave interval + a `save()` entry point for explicit triggers (pause, exit, purchase, death), single in-flight guard that coalesces concurrent calls into one follow-up save. Unit-tested, and now wired end-to-end via `app/services/saveOrchestrator.ts`: loads `playerStore`/`metaStore` from Dexie on boot, starts autosave with a real Dexie-writing `persist()`, and triggers an explicit save on the bridge's `pause`/`quit-to-menu` commands and on `beforeunload`. Purchase/death triggers land with their respective systems in Phase 2/4/6.
 - [x] Local-first: schema carries `updatedAt`/`localRevision` fields up front so Phase 7 cloud sync doesn't require a migration.
 
 **Exit criteria:**
 
 - [x] A `Bootstrap` scene loads and validates all starter JSON.
 - [x] An empty `GameScene` runs a draggable placeholder ship using the bridge for start/pause wiring (pause/resume commands are wired; not yet exercised by real UI).
-- [ ] Closing/reopening the app preserves a trivial piece of state via Dexie — schema/DB/SaveManager now exist and are tested in isolation, but nothing in `main.ts`/`App.svelte` yet calls `playerStore.load()` or wires `SaveManager` to real triggers, so this isn't exercised end-to-end yet.
+- [x] Closing/reopening the app preserves a trivial piece of state via Dexie — `App.svelte` calls `initSaveOrchestrator()` on mount, which loads `playerStore`/`metaStore` (seeding defaults into Dexie on first launch) and wires `SaveManager` to autosave + pause/quit/`beforeunload` triggers.
 
 ---
 

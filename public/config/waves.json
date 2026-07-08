@@ -1,0 +1,29 @@
+[
+  {
+    "id": "wave_1",
+    "version": 1,
+    "durationMs": 60000,
+    "spawnIntervalMs": 1500,
+    "enemyMix": [
+      { "enemyId": "scout", "weight": 3 },
+      { "enemyId": "tank", "weight": 1 }
+    ],
+    "eliteChance": 0,
+    "bossTrigger": false,
+    "difficultyMultiplier": 1
+  },
+  {
+    "id": "wave_2",
+    "version": 1,
+    "durationMs": 60000,
+    "spawnIntervalMs": 1200,
+    "enemyMix": [
+      { "enemyId": "scout", "weight": 3 },
+      { "enemyId": "tank", "weight": 1 },
+      { "enemyId": "shooter", "weight": 2 }
+    ],
+    "eliteChance": 0.05,
+    "bossTrigger": false,
+    "difficultyMultiplier": 1.15
+  }
+]
