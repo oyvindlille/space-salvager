@@ -15,6 +15,14 @@ dist-ssr
 .env.*
 !.env.example
 
+# Local agent / IDE skill caches (not project source)
+.agents/
+.claude/
+skills-lock.json
+
+# Supabase local CLI state
+.supabase/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
