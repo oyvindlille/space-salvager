@@ -18,10 +18,15 @@ export class WaveSystem {
     return this.elapsedMs >= this.wave.durationMs;
   }
 
-  /** Advances the clock; returns an enemyId to spawn if this tick crossed a spawn interval. */
-  tick(dt: number, rng: Rng): string | null {
+  /**
+   * Advances the clock; returns an enemyId to spawn if this tick crossed a spawn interval.
+   * `spawnRateMultiplier` (from `DifficultyScalingConfig.perMinute.spawnCountPct`, see
+   * `game/systems/difficultyScaling.ts`) speeds up only the spawn-interval clock, not `elapsedMs`,
+   * so wave duration stays accurate while spawns get more frequent over time.
+   */
+  tick(dt: number, rng: Rng, spawnRateMultiplier = 1): string | null {
     this.elapsedMs += dt;
-    this.sinceLastSpawnMs += dt;
+    this.sinceLastSpawnMs += dt * spawnRateMultiplier;
     if (this.sinceLastSpawnMs < this.wave.spawnIntervalMs) return null;
 
     this.sinceLastSpawnMs -= this.wave.spawnIntervalMs;

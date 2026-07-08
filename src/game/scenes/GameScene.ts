@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { commandBridge, eventBridge, type UpgradeChoice } from '$app/services/gameBridge';
 import { CONFIG_REGISTRY_KEY } from './BootstrapScene';
 import type { ConfigRegistries } from '$game/config/loader';
-import type { EnemyConfig, WeaponConfig } from '$game/config/schemas';
+import type { BossConfig, EnemyConfig, WeaponConfig } from '$game/config/schemas';
 import { createPlayerStatSheet, type PlayerStatKey, type StatSheet } from '$game/systems/stats';
 import { PLAYER_BASE_STATS } from '$game/config/playerBaseStats';
 import { InputSystem, type Vec2 } from '$game/systems/inputSystem';
@@ -32,8 +32,14 @@ import type {
 } from '$game/entities/components';
 import { createRng, type Rng } from '$game/utils/rng';
 import { CirclePool } from '$game/utils/circlePool';
+import { computeDifficultyScale } from '$game/systems/difficultyScaling';
+import { applyEliteAffix, rollIsElite } from '$game/systems/eliteSystem';
+import { canEvolve, computeLevelMultipliers, levelUpWeapon } from '$game/systems/weaponLeveling';
+import { applyArtifactEffects } from '$game/systems/artifactSystem';
+import { pickPattern, resolveBossPattern, selectActivePhase } from '$game/systems/bossPatterns';
 
 const PLAYER_ENTITY_ID = 'player';
+const BOSS_ENTITY_ID = 'boss';
 const CONTACT_DAMAGE_INTERVAL_MS = 500;
 const XP_MAGNET_SPEED = 320;
 const HUD_TICK_INTERVAL_MS = 100;
@@ -41,6 +47,11 @@ const HUD_TICK_INTERVAL_MS = 100;
 const EXPLODE_ON_DEATH_RADIUS_PX = 80;
 /** Fixed bounce-search radius for the "Projectiles Bounce" upgrade. */
 const PROJECTILE_BOUNCE_RADIUS_PX = 160;
+/** Visual-only elite tint/radius — affects nothing gameplay-numeric (those come from `eliteAffix` config). */
+const ELITE_TINT = 0xffcc33;
+const ELITE_BASE_RADIUS_PX = 14;
+const BOSS_RADIUS_PX = 32;
+const BOSS_TINT = 0xff33cc;
 
 export class GameScene extends Phaser.Scene {
   private registries!: ConfigRegistries;
@@ -57,10 +68,12 @@ export class GameScene extends Phaser.Scene {
   private projectilesGroup!: Phaser.Physics.Arcade.Group;
   private xpGroup!: Phaser.Physics.Arcade.Group;
   private rigGroup!: Phaser.Physics.Arcade.Group;
+  private bossProjectilesGroup!: Phaser.Physics.Arcade.Group;
   private enemyPool!: CirclePool;
   private projectilePool!: CirclePool;
   private xpPool!: CirclePool;
   private rigPool!: CirclePool;
+  private bossProjectilePool!: CirclePool;
 
   private readonly inputSystem = new InputSystem();
   private readonly weaponSystem = new WeaponSystem();
@@ -78,6 +91,9 @@ export class GameScene extends Phaser.Scene {
   private readonly rigs = new Map<string, { rig: OrbitalRig; positions: Vec2[] }>();
   private stats!: StatSheet<PlayerStatKey>;
   private weaponId = 'pulse_cannon';
+  /** Run-start "equip" set — Phase 4 meta progression doesn't exist yet, so this is whatever the
+   * `start-run` command's `artifactIds` payload supplies (see `applyArtifactEffects`/`canEvolve`). */
+  private equippedArtifactIds: string[] = [];
 
   // Special upgrade-effect state (reset per run in `startRun`) — see `applyUpgrade`.
   private bonusProjectileCount = 0;
@@ -85,6 +101,11 @@ export class GameScene extends Phaser.Scene {
   private enemiesExplodeOnDeath = false;
   private explodeOnDeathDamage = 0;
   private companionDroneMountIds: string[] = [];
+
+  // Boss state (single boss per run — see known simplifications in plan.md Phase 3).
+  private bossSpawned = false;
+  private bossConfig: BossConfig | null = null;
+  private bossCooldownMs = 0;
 
   private hudAccumulatorMs = 0;
 
@@ -106,12 +127,14 @@ export class GameScene extends Phaser.Scene {
     this.projectilesGroup = this.physics.add.group();
     this.xpGroup = this.physics.add.group();
     this.rigGroup = this.physics.add.group();
+    this.bossProjectilesGroup = this.physics.add.group();
     this.enemyPool = new CirclePool(this, this.enemiesGroup, 14, 0xff5566);
     this.projectilePool = new CirclePool(this, this.projectilesGroup, 4, 0xffee88);
     this.xpPool = new CirclePool(this, this.xpGroup, 5, 0x66ffaa);
     // Orbiting rig sprites (drones/swarm/orbital blades) are hit-tested with pure math, not
     // physics overlap, so `rigGroup` is never wired into an `overlap()` call.
     this.rigPool = new CirclePool(this, this.rigGroup, 6, 0x99aaff);
+    this.bossProjectilePool = new CirclePool(this, this.bossProjectilesGroup, 6, 0xff33cc);
 
     this.physics.add.overlap(this.projectilesGroup, this.enemiesGroup, (projObj, enemyObj) =>
       this.handleProjectileHitsEnemy(
@@ -124,6 +147,9 @@ export class GameScene extends Phaser.Scene {
     );
     this.physics.add.overlap(this.ship, this.xpGroup, (_shipObj, orbObj) =>
       this.handleXpPickup(orbObj as Phaser.GameObjects.Arc),
+    );
+    this.physics.add.overlap(this.ship, this.bossProjectilesGroup, (_shipObj, projObj) =>
+      this.handleBossProjectileHitsPlayer(projObj as Phaser.GameObjects.Arc),
     );
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -144,16 +170,29 @@ export class GameScene extends Phaser.Scene {
       this.paused = false;
       this.updatePhysicsPauseState();
     });
-    commandBridge.on('start-run', (payload) => this.startRun(payload?.loadoutWeaponId));
+    commandBridge.on('start-run', (payload) =>
+      this.startRun(payload?.loadoutWeaponId, payload?.artifactIds),
+    );
     commandBridge.on('select-upgrade', ({ upgradeId }) => this.applyUpgrade(upgradeId));
 
     eventBridge.emit('game-ready', undefined);
   }
 
-  private startRun(loadoutWeaponId?: string): void {
+  private startRun(loadoutWeaponId?: string, artifactIds?: string[]): void {
     this.rng = createRng(Date.now() ^ 0x9e3779b9);
     this.weaponId = loadoutWeaponId ?? this.registries.weapons.all()[0].id;
     this.stats = createPlayerStatSheet(PLAYER_BASE_STATS);
+
+    // Artifacts: Phase 4 meta progression (owned/equipped Inventory) doesn't exist yet, so per
+    // plan.md's Phase 3 stopgap, an explicit `artifactIds` payload wins; absent that, auto-equip
+    // every artifact in the content registry (all starter artifacts owned by default).
+    this.equippedArtifactIds = artifactIds ?? this.registries.artifacts.all().map((a) => a.id);
+    applyArtifactEffects(
+      this.stats,
+      this.equippedArtifactIds
+        .map((id) => this.registries.artifacts.tryGet(id))
+        .filter((a): a is NonNullable<typeof a> => a !== undefined),
+    );
 
     this.health.set(PLAYER_ENTITY_ID, {
       current: this.stats.get('health'),
@@ -166,13 +205,21 @@ export class GameScene extends Phaser.Scene {
     for (const rigEntry of this.rigs.values()) rigEntry.rig.destroy();
     this.rigs.clear();
     this.weapons.clear();
-    this.weapons.set(PLAYER_ENTITY_ID, { weaponId: this.weaponId, cooldownRemainingMs: 0 });
+    this.weapons.set(PLAYER_ENTITY_ID, {
+      weaponId: this.weaponId,
+      cooldownRemainingMs: 0,
+      level: 1,
+    });
     this.statusEffectSystem.reset();
     this.bonusProjectileCount = 0;
     this.projectilesBounce = false;
     this.enemiesExplodeOnDeath = false;
     this.explodeOnDeathDamage = 0;
     this.companionDroneMountIds = [];
+    this.bossSpawned = false;
+    this.bossConfig = null;
+    this.bossCooldownMs = 0;
+    this.health.remove(BOSS_ENTITY_ID);
     this.levelSystem.reset();
     this.runSystem.start(this.time.now);
 
@@ -183,6 +230,7 @@ export class GameScene extends Phaser.Scene {
     this.projectilePool.releaseAll();
     this.xpPool.releaseAll();
     this.rigPool.releaseAll();
+    this.bossProjectilePool.releaseAll();
 
     this.ship.setPosition(this.scale.width / 2, this.scale.height * 0.75);
     this.ship.setVisible(true);
@@ -215,6 +263,7 @@ export class GameScene extends Phaser.Scene {
     this.enemyPool.releaseAll();
     this.projectilePool.releaseAll();
     this.xpPool.releaseAll();
+    this.bossProjectilePool.releaseAll();
     for (const rigEntry of this.rigs.values()) rigEntry.rig.destroy();
     this.rigs.clear();
     this.rigPool.releaseAll();
@@ -240,6 +289,7 @@ export class GameScene extends Phaser.Scene {
     this.updateMovement();
     this.updateEnemyAi();
     this.updateWaveSpawning(delta);
+    this.updateBossAi(delta);
     this.updateRigs(delta);
     this.updateWeaponFiring(delta);
     this.updateMissiles(delta);
@@ -284,28 +334,162 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private currentDifficultyScale() {
+    const elapsedMs = this.runSystem.finalize(this.time.now).durationMs;
+    return computeDifficultyScale(this.registries.difficultyScaling.all()[0], elapsedMs);
+  }
+
   private updateWaveSpawning(delta: number): void {
     if (this.waveSystem.isComplete) {
       const waves = this.registries.waves.all();
       this.waveIndex = Math.min(this.waveIndex + 1, waves.length - 1);
-      this.waveSystem.setWave(waves[Math.min(this.waveIndex, waves.length - 1)]);
+      const nextWave = waves[Math.min(this.waveIndex, waves.length - 1)];
+      this.waveSystem.setWave(nextWave);
       this.runSystem.setWave(this.waveIndex + 1);
+      if (nextWave.bossTrigger && !this.bossSpawned) this.spawnBoss();
     }
 
-    const enemyId = this.waveSystem.tick(delta, this.rng);
-    if (enemyId) this.spawnEnemy(this.registries.enemies.get(enemyId));
+    const scale = this.currentDifficultyScale();
+    const enemyId = this.waveSystem.tick(delta, this.rng, scale.spawnRateMultiplier);
+    if (enemyId) this.spawnEnemyGroup(this.registries.enemies.get(enemyId), scale);
   }
 
-  private spawnEnemy(config: EnemyConfig): void {
+  private spawnEnemyGroup(
+    config: EnemyConfig,
+    scale: ReturnType<typeof computeDifficultyScale>,
+  ): void {
+    for (let i = 0; i < config.groupSize; i++) this.spawnEnemy(config, scale);
+  }
+
+  private spawnEnemy(config: EnemyConfig, scale: ReturnType<typeof computeDifficultyScale>): void {
+    const wave =
+      this.registries.waves.all()[Math.min(this.waveIndex, this.registries.waves.all().length - 1)];
+    const effectiveEliteChance = Math.min(1, wave.eliteChance + scale.eliteChanceBonus);
+    const isElite = rollIsElite(this.rng, effectiveEliteChance);
+
+    const difficultyAdjusted = {
+      health: config.health * scale.healthMultiplier * wave.difficultyMultiplier,
+      contactDamage: config.contactDamage * scale.damageMultiplier * wave.difficultyMultiplier,
+      xpReward: config.xpReward,
+    };
+    const finalStats = isElite
+      ? applyEliteAffix(difficultyAdjusted, this.registries.difficultyScaling.all()[0].eliteAffix)
+      : difficultyAdjusted;
+
     const spawn = this.randomEdgePosition();
     const obj = this.enemyPool.acquire(spawn.x, spawn.y);
     const entityId = `enemy_${Phaser.Utils.String.UUID()}`;
     obj.setData('entityId', entityId);
+    obj.setData('contactDamage', finalStats.contactDamage);
+    obj.setData('xpReward', finalStats.xpReward);
+    obj.setData('lastContactAt', -Infinity);
+    obj.setData('moveSpeed', config.moveSpeed);
+    obj.setData('behavior', config.behavior);
+    if (isElite) {
+      const affix = this.registries.difficultyScaling.all()[0].eliteAffix;
+      obj.setRadius(ELITE_BASE_RADIUS_PX * affix.scaleMultiplier);
+      obj.setFillStyle(ELITE_TINT);
+    } else {
+      obj.setRadius(ELITE_BASE_RADIUS_PX);
+      obj.setFillStyle(0xff5566);
+    }
+    this.health.set(entityId, { current: finalStats.health, max: finalStats.health });
+  }
+
+  // --- Boss framework ------------------------------------------------------------------------
+  // Single boss per run (see plan.md's Phase 3 known simplifications): a `BossConfig`'s `patterns`
+  // are interpreted via `game/systems/bossPatterns.ts`'s pure pattern registry, spawning boss
+  // projectiles through their own pool/group so they can overlap the player without touching the
+  // enemy-projectile pipeline.
+
+  private spawnBoss(): void {
+    const config = this.registries.bosses.all()[0];
+    this.bossConfig = config;
+    this.bossSpawned = true;
+    this.bossCooldownMs = config.attackIntervalMs;
+
+    const scale = this.currentDifficultyScale();
+    const health = config.health * scale.bossHealthMultiplier;
+
+    const spawn: Vec2 = { x: this.scale.width / 2, y: 80 };
+    const obj = this.enemyPool.acquire(spawn.x, spawn.y);
+    obj.setData('entityId', BOSS_ENTITY_ID);
     obj.setData('contactDamage', config.contactDamage);
     obj.setData('xpReward', config.xpReward);
     obj.setData('lastContactAt', -Infinity);
     obj.setData('moveSpeed', config.moveSpeed);
-    this.health.set(entityId, { current: config.health, max: config.health });
+    obj.setData('behavior', 'seek');
+    obj.setRadius(BOSS_RADIUS_PX);
+    obj.setFillStyle(BOSS_TINT);
+    this.health.set(BOSS_ENTITY_ID, { current: health, max: health });
+
+    eventBridge.emit('boss-spawned', { name: config.name, health });
+  }
+
+  private updateBossAi(delta: number): void {
+    if (!this.bossConfig) return;
+    const health = this.health.get(BOSS_ENTITY_ID);
+    if (!health) return;
+
+    this.bossCooldownMs -= delta;
+    if (this.bossCooldownMs > 0) return;
+    this.bossCooldownMs = this.bossConfig.attackIntervalMs;
+
+    const bossSprite = this.findEnemySpriteById(BOSS_ENTITY_ID);
+    if (!bossSprite) return;
+
+    const hpFraction = health.current / health.max;
+    const phase = selectActivePhase(this.bossConfig.phases, hpFraction);
+    const patternId = pickPattern(this.rng, phase);
+    const bossPos: Vec2 = { x: bossSprite.x, y: bossSprite.y };
+    const playerPos: Vec2 = { x: this.ship.x, y: this.ship.y };
+    const resolution = resolveBossPattern(
+      patternId,
+      bossPos,
+      playerPos,
+      this.bossConfig.attackRangePx,
+    );
+
+    if (resolution.kind === 'laser') {
+      if (resolution.hit) this.damagePlayer(phase.patternDamage);
+      return;
+    }
+
+    const homing = resolution.kind === 'missiles';
+    for (const angle of resolution.angles) {
+      const projectile = this.bossProjectilePool.acquire(bossPos.x, bossPos.y);
+      const speed = this.bossConfig.projectileSpeed;
+      (projectile.body as Phaser.Physics.Arcade.Body).setVelocity(
+        Math.cos(angle) * speed,
+        Math.sin(angle) * speed,
+      );
+      projectile.setData('damage', phase.patternDamage);
+      if (homing) {
+        projectile.setData('targetId', PLAYER_ENTITY_ID);
+        projectile.setData('turnRateRadPerSec', this.bossConfig.missileTurnRateRadPerSec);
+        projectile.setData('missileSpeed', speed);
+      } else {
+        projectile.setData('targetId', undefined);
+      }
+    }
+  }
+
+  private damagePlayer(rawDamage: number): void {
+    this.damageSystem.applyMitigatedDamage(
+      this.shields,
+      this.health,
+      PLAYER_ENTITY_ID,
+      rawDamage,
+      this.stats.get('armor'),
+    );
+    if (this.damageSystem.isDead(this.health, PLAYER_ENTITY_ID)) this.endRun();
+  }
+
+  private handleBossProjectileHitsPlayer(proj: Phaser.GameObjects.Arc): void {
+    if (!proj.active || !this.runActive) return;
+    const damage = proj.getData('damage') as number;
+    this.bossProjectilePool.release(proj);
+    this.damagePlayer(damage);
   }
 
   private randomEdgePosition(): Vec2 {
@@ -338,8 +522,16 @@ export class GameScene extends Phaser.Scene {
       const mount = this.weapons.get(entityId);
       if (!mount) continue;
       const weaponConfig = this.registries.weapons.get(mount.weaponId);
-      this.fireWeapon(entityId, weaponConfig);
-      mount.cooldownRemainingMs = weaponConfig.cooldownMs / (1 + this.stats.get('fireRate'));
+      const { damageMultiplier, cooldownMultiplier } = computeLevelMultipliers(
+        weaponConfig,
+        mount.level,
+      );
+      this.fireWeapon(entityId, {
+        ...weaponConfig,
+        damage: weaponConfig.damage * damageMultiplier,
+      });
+      mount.cooldownRemainingMs =
+        (weaponConfig.cooldownMs * cooldownMultiplier) / (1 + this.stats.get('fireRate'));
     }
   }
 
@@ -486,28 +678,37 @@ export class GameScene extends Phaser.Scene {
     projectile.setData('splashRadiusPx', config.splashRadiusPx);
   }
 
+  /** Player missiles target an enemy id; boss `missile_barrage` projectiles target the player. */
+  private resolveTargetPosition(targetId: string): Vec2 | null {
+    if (targetId === PLAYER_ENTITY_ID) return { x: this.ship.x, y: this.ship.y };
+    const sprite = this.findEnemySpriteById(targetId);
+    return sprite ? { x: sprite.x, y: sprite.y } : null;
+  }
+
   private updateMissiles(delta: number): void {
-    for (const child of this.projectilesGroup.getChildren()) {
-      const proj = child as Phaser.GameObjects.Arc;
-      if (!proj.active) continue;
-      const targetId = proj.getData('targetId') as string | undefined;
-      if (!targetId) continue;
+    for (const group of [this.projectilesGroup, this.bossProjectilesGroup]) {
+      for (const child of group.getChildren()) {
+        const proj = child as Phaser.GameObjects.Arc;
+        if (!proj.active) continue;
+        const targetId = proj.getData('targetId') as string | undefined;
+        if (!targetId) continue;
 
-      const targetSprite = this.findEnemySpriteById(targetId);
-      if (!targetSprite) continue;
+        const targetPos = this.resolveTargetPosition(targetId);
+        if (!targetPos) continue;
 
-      const body = proj.body as Phaser.Physics.Arcade.Body;
-      const turnRate = proj.getData('turnRateRadPerSec') as number;
-      const speed = proj.getData('missileSpeed') as number;
-      const newVelocity = computeHomingVelocity(
-        { x: proj.x, y: proj.y },
-        { x: body.velocity.x, y: body.velocity.y },
-        { x: targetSprite.x, y: targetSprite.y },
-        speed,
-        turnRate,
-        delta,
-      );
-      body.setVelocity(newVelocity.x, newVelocity.y);
+        const body = proj.body as Phaser.Physics.Arcade.Body;
+        const turnRate = proj.getData('turnRateRadPerSec') as number;
+        const speed = proj.getData('missileSpeed') as number;
+        const newVelocity = computeHomingVelocity(
+          { x: proj.x, y: proj.y },
+          { x: body.velocity.x, y: body.velocity.y },
+          targetPos,
+          speed,
+          turnRate,
+          delta,
+        );
+        body.setVelocity(newVelocity.x, newVelocity.y);
+      }
     }
   }
 
@@ -707,6 +908,11 @@ export class GameScene extends Phaser.Scene {
     this.statusEffectSystem.clear(entityId);
     this.runSystem.recordKill();
 
+    if (entityId === BOSS_ENTITY_ID) {
+      eventBridge.emit('boss-defeated', { name: this.bossConfig?.name ?? 'Boss' });
+      this.bossConfig = null;
+    }
+
     const orb = this.xpPool.acquire(enemyPos.x, enemyPos.y);
     orb.setData('xpValue', xpReward);
 
@@ -725,21 +931,22 @@ export class GameScene extends Phaser.Scene {
     if (!enemy.active || !this.runActive) return;
     const now = this.time.now;
     const lastContact = enemy.getData('lastContactAt') as number;
-    if (now - lastContact < CONTACT_DAMAGE_INTERVAL_MS) return;
+    const behavior = enemy.getData('behavior') as string | undefined;
+    // Kamikaze always detonates on its first valid contact tick, ignoring the shared cooldown.
+    const isKamikaze = behavior === 'kamikaze';
+    if (!isKamikaze && now - lastContact < CONTACT_DAMAGE_INTERVAL_MS) return;
 
     enemy.setData('lastContactAt', now);
     const contactDamage = enemy.getData('contactDamage') as number;
-    this.damageSystem.applyMitigatedDamage(
-      this.shields,
-      this.health,
-      PLAYER_ENTITY_ID,
-      contactDamage,
-      this.stats.get('armor'),
-    );
 
-    if (this.damageSystem.isDead(this.health, PLAYER_ENTITY_ID)) {
-      this.endRun();
+    if (isKamikaze) {
+      const entityId = enemy.getData('entityId') as string;
+      this.enemyPool.release(enemy);
+      this.health.remove(entityId);
+      this.statusEffectSystem.clear(entityId);
     }
+
+    this.damagePlayer(contactDamage);
   }
 
   private handleXpPickup(orb: Phaser.GameObjects.Arc): void {
@@ -802,9 +1009,37 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'gain_drone': {
         const mountId = `companion_drone_${this.companionDroneMountIds.length}`;
-        this.weapons.set(mountId, { weaponId: 'combat_drone', cooldownRemainingMs: 0 });
+        this.weapons.set(mountId, { weaponId: 'combat_drone', cooldownRemainingMs: 0, level: 1 });
         this.companionDroneMountIds.push(mountId);
         break;
+      }
+      case 'level_up_weapon':
+        this.levelUpPlayerWeapon(amount ?? 1);
+        break;
+    }
+  }
+
+  /**
+   * Levels the player's own equipped weapon (never a companion drone mount) up to its
+   * `WeaponConfig.maxLevel`, then evolves it in place — new `weaponId`, level reset to 1 — once at
+   * max level and `equippedArtifactIds` contains the `EvolutionConfig.requiresArtifactId` it needs.
+   */
+  private levelUpPlayerWeapon(amount: number): void {
+    const mount = this.weapons.get(PLAYER_ENTITY_ID);
+    if (!mount) return;
+    const config = this.registries.weapons.get(mount.weaponId);
+    mount.level = levelUpWeapon(mount.level, config.maxLevel, amount);
+
+    if (canEvolve(config, mount.level, this.equippedArtifactIds) && config.evolution) {
+      mount.weaponId = config.evolution.evolvedWeaponId;
+      mount.level = 1;
+      this.weaponId = mount.weaponId;
+      // The old weapon's rig (drone/swarm/orbital) may not fit the evolved weapon's shape — drop it
+      // so `ensureRig` rebuilds one from the new config on the next `updateWeaponFiring` tick.
+      const rigEntry = this.rigs.get(PLAYER_ENTITY_ID);
+      if (rigEntry) {
+        rigEntry.rig.destroy();
+        this.rigs.delete(PLAYER_ENTITY_ID);
       }
     }
   }

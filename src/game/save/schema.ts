@@ -112,7 +112,10 @@ export function createDefaultInventoryRecord(now: number): InventoryRecord {
     ownedDroneIds: [],
     ownedSkinIds: [],
     equippedWeaponIds: [],
-    equippedArtifactIds: [],
+    // Phase 4 meta progression (an Artifact Vault to actually choose equips) doesn't exist yet —
+    // per plan.md's Phase 3 stopgap, seed every starter artifact as owned+equipped by default so a
+    // fresh save still gets to exercise `ArtifactSystem` end-to-end.
+    equippedArtifactIds: ['broken_ai_core', 'quantum_battery'],
     updatedAt: now,
     localRevision: 0,
   };

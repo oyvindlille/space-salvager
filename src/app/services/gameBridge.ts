@@ -32,7 +32,7 @@ export interface RunEndedPayload {
 }
 
 export interface BridgeCommands {
-  'start-run': { loadoutWeaponId?: string };
+  'start-run': { loadoutWeaponId?: string; artifactIds?: string[] };
   pause: undefined;
   resume: undefined;
   'quit-to-menu': undefined;
@@ -52,6 +52,10 @@ export interface BridgeEvents {
   };
   'level-up': { choices: UpgradeChoice[] };
   'run-ended': RunEndedPayload;
+  /** Fired once per run when `WaveConfig.bossTrigger` advances into the boss wave — a stub for a
+   * future intro/telegraph UI (Phase 5); today nothing subscribes to it in the Svelte shell. */
+  'boss-spawned': { name: string; health: number };
+  'boss-defeated': { name: string };
 }
 
 export const commandBridge = new GameBridge<BridgeCommands>();

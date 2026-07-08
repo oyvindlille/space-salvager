@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { get } from 'svelte/store';
   import PhaserHost from '$app/ui/PhaserHost.svelte';
   import Hud from '$app/ui/components/Hud.svelte';
   import UpgradeChoiceDialog from '$app/ui/dialogs/UpgradeChoiceDialog.svelte';
   import RunSummaryPage from '$app/ui/pages/RunSummaryPage.svelte';
   import { initSaveOrchestrator } from '$app/services/saveOrchestrator';
   import { initRunResultService } from '$app/services/runResultService';
+  import { metaStore } from '$app/stores/metaStore';
   import {
     commandBridge,
     eventBridge,
@@ -35,7 +37,11 @@
   function startRun(): void {
     lastSummary = null;
     screen = 'run';
-    commandBridge.emit('start-run', {});
+    // Real weapon/artifact loadout selection lands with Phase 5's Loadout page — for now, equip
+    // whatever the Inventory record already has equipped (seeded with starter artifacts on first
+    // launch, see `createDefaultInventoryRecord`).
+    const artifactIds = get(metaStore)?.inventory.equippedArtifactIds;
+    commandBridge.emit('start-run', { artifactIds });
   }
 
   function chooseUpgrade(upgradeId: string): void {
