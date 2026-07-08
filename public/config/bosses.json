@@ -5,10 +5,26 @@
     "name": "Salvage Warden",
     "health": 1200,
     "contactDamage": 20,
+    "moveSpeed": 18,
+    "xpReward": 250,
+    "attackIntervalMs": 1800,
+    "attackRangePx": 340,
+    "projectileSpeed": 240,
+    "missileTurnRateRadPerSec": 2.5,
     "phases": [
-      { "id": "phase_1", "hpThreshold": 1, "patterns": ["projectile_spread"] },
-      { "id": "phase_2", "hpThreshold": 0.6, "patterns": ["projectile_spread", "laser_sweep"] },
-      { "id": "phase_3", "hpThreshold": 0.25, "patterns": ["missile_barrage", "laser_sweep"] }
+      { "id": "phase_1", "hpThreshold": 1, "patterns": ["projectile_spread"], "patternDamage": 8 },
+      {
+        "id": "phase_2",
+        "hpThreshold": 0.6,
+        "patterns": ["projectile_spread", "laser_sweep"],
+        "patternDamage": 12
+      },
+      {
+        "id": "phase_3",
+        "hpThreshold": 0.25,
+        "patterns": ["missile_barrage", "laser_sweep"],
+        "patternDamage": 16
+      }
     ]
   }
 ]

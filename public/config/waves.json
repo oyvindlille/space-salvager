@@ -20,10 +20,28 @@
     "enemyMix": [
       { "enemyId": "scout", "weight": 3 },
       { "enemyId": "tank", "weight": 1 },
-      { "enemyId": "shooter", "weight": 2 }
+      { "enemyId": "shooter", "weight": 2 },
+      { "enemyId": "kamikaze", "weight": 1 },
+      { "enemyId": "swarm", "weight": 1 }
     ],
     "eliteChance": 0.05,
     "bossTrigger": false,
     "difficultyMultiplier": 1.15
+  },
+  {
+    "id": "wave_3",
+    "version": 1,
+    "durationMs": 90000,
+    "spawnIntervalMs": 1100,
+    "enemyMix": [
+      { "enemyId": "scout", "weight": 2 },
+      { "enemyId": "tank", "weight": 1 },
+      { "enemyId": "shooter", "weight": 2 },
+      { "enemyId": "kamikaze", "weight": 2 },
+      { "enemyId": "swarm", "weight": 1 }
+    ],
+    "eliteChance": 0.1,
+    "bossTrigger": true,
+    "difficultyMultiplier": 1.3
   }
 ]

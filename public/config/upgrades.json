@@ -93,5 +93,13 @@
     "effects": [
       { "kind": "statModifier", "stat": "movementSpeed", "modifierType": "percent", "amount": 0.1 }
     ]
+  },
+  {
+    "id": "weapon_level_up",
+    "version": 1,
+    "name": "Weapon Mastery",
+    "description": "Levels up your equipped weapon, boosting its damage and cooldown — max level unlocks its evolution if you carry the right artifact.",
+    "rarity": "rare",
+    "effects": [{ "kind": "special", "effectId": "level_up_weapon", "amount": 1 }]
   }
 ]

@@ -37,12 +37,23 @@ export const WEAPON_TYPES = [
 ] as const;
 export type WeaponType = (typeof WEAPON_TYPES)[number];
 
+/** A weapon's max level hitting `maxLevel` while the player owns `requiresArtifactId` swaps it for `evolvedWeaponId`. */
+const evolutionConfigSchema = z.object({
+  evolvedWeaponId: z.string(),
+  requiresArtifactId: z.string(),
+});
+
 const weaponBaseSchema = z.object({
   id: z.string(),
   version: z.number().int().nonnegative(),
   name: z.string(),
   damage: z.number().positive(),
   cooldownMs: z.number().positive(),
+  /** Leveling 1..maxLevel: each level above 1 adds `perLevelDamagePct` damage and cuts cooldown by `perLevelCooldownReductionPct`. */
+  maxLevel: z.number().int().positive().default(5),
+  perLevelDamagePct: z.number().nonnegative().default(0.15),
+  perLevelCooldownReductionPct: z.number().min(0).max(0.9).default(0.05),
+  evolution: evolutionConfigSchema.optional(),
 });
 
 export const weaponConfigSchema = z.discriminatedUnion('type', [
@@ -105,6 +116,12 @@ export const weaponConfigSchema = z.discriminatedUnion('type', [
 ]);
 export type WeaponConfig = z.infer<typeof weaponConfigSchema>;
 
+/** `seek` (default) charges straight at the player and keeps dealing periodic contact damage like
+ * Scout/Tank/Shooter; `kamikaze` also charges but detonates (deals its contact damage once, then
+ * dies) on first contact instead of lingering. */
+export const ENEMY_BEHAVIORS = ['seek', 'kamikaze'] as const;
+export type EnemyBehavior = (typeof ENEMY_BEHAVIORS)[number];
+
 export const enemyConfigSchema = z.object({
   id: z.string(),
   version: z.number().int().nonnegative(),
@@ -113,6 +130,9 @@ export const enemyConfigSchema = z.object({
   moveSpeed: z.number().positive(),
   contactDamage: z.number().nonnegative(),
   xpReward: z.number().positive(),
+  behavior: z.enum(ENEMY_BEHAVIORS).default('seek'),
+  /** Spawns this many copies at once per mix pick — how Swarm enemies show up in groups. */
+  groupSize: z.number().int().positive().default(1),
 });
 export type EnemyConfig = z.infer<typeof enemyConfigSchema>;
 
@@ -120,6 +140,8 @@ const bossPhaseSchema = z.object({
   id: z.string(),
   hpThreshold: z.number().min(0).max(1),
   patterns: z.array(z.string()).min(1),
+  /** Damage dealt by any pattern fired while this phase is active. */
+  patternDamage: z.number().nonnegative().default(10),
 });
 
 export const bossConfigSchema = z.object({
@@ -128,6 +150,12 @@ export const bossConfigSchema = z.object({
   name: z.string(),
   health: z.number().positive(),
   contactDamage: z.number().nonnegative(),
+  moveSpeed: z.number().nonnegative().default(20),
+  xpReward: z.number().positive().default(200),
+  attackIntervalMs: z.number().positive().default(2000),
+  attackRangePx: z.number().positive().default(320),
+  projectileSpeed: z.number().positive().default(220),
+  missileTurnRateRadPerSec: z.number().positive().default(2.5),
   phases: z.array(bossPhaseSchema).min(1),
 });
 export type BossConfig = z.infer<typeof bossConfigSchema>;
@@ -178,6 +206,21 @@ export const difficultyScalingConfigSchema = z.object({
     eliteChancePct: z.number(),
     bossHealthPct: z.number(),
   }),
+  /** Stat multipliers rolled onto a normal enemy per `WaveConfig.eliteChance` — an Elite is a normal
+   * enemy type with these affixes applied, not a distinct enemy config. */
+  eliteAffix: z
+    .object({
+      healthMultiplier: z.number().positive(),
+      damageMultiplier: z.number().positive(),
+      scaleMultiplier: z.number().positive(),
+      xpMultiplier: z.number().positive(),
+    })
+    .default({
+      healthMultiplier: 3,
+      damageMultiplier: 2,
+      scaleMultiplier: 1.6,
+      xpMultiplier: 4,
+    }),
 });
 export type DifficultyScalingConfig = z.infer<typeof difficultyScalingConfigSchema>;
 

@@ -1,14 +1,35 @@
 [
   {
     "id": "pulse_cannon",
-    "version": 2,
+    "version": 3,
     "name": "Pulse Cannon",
     "type": "projectile",
     "damage": 8,
     "cooldownMs": 500,
     "projectileSpeed": 480,
     "projectileCount": 1,
-    "pierceCount": 0
+    "pierceCount": 0,
+    "maxLevel": 5,
+    "perLevelDamagePct": 0.15,
+    "perLevelCooldownReductionPct": 0.05,
+    "evolution": {
+      "evolvedWeaponId": "pulse_cannon_mk2",
+      "requiresArtifactId": "quantum_battery"
+    }
+  },
+  {
+    "id": "pulse_cannon_mk2",
+    "version": 1,
+    "name": "Pulse Cannon Mk II",
+    "type": "projectile",
+    "damage": 14,
+    "cooldownMs": 400,
+    "projectileSpeed": 560,
+    "projectileCount": 2,
+    "pierceCount": 1,
+    "maxLevel": 5,
+    "perLevelDamagePct": 0.15,
+    "perLevelCooldownReductionPct": 0.05
   },
   {
     "id": "railgun",

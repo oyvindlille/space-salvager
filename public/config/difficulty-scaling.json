@@ -8,6 +8,12 @@
       "spawnCountPct": 0.1,
       "eliteChancePct": 0.02,
       "bossHealthPct": 0.15
+    },
+    "eliteAffix": {
+      "healthMultiplier": 3,
+      "damageMultiplier": 2,
+      "scaleMultiplier": 1.6,
+      "xpMultiplier": 4
     }
   }
 ]

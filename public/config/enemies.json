@@ -6,7 +6,9 @@
     "health": 12,
     "moveSpeed": 90,
     "contactDamage": 5,
-    "xpReward": 5
+    "xpReward": 5,
+    "behavior": "seek",
+    "groupSize": 1
   },
   {
     "id": "tank",
@@ -15,7 +17,9 @@
     "health": 60,
     "moveSpeed": 35,
     "contactDamage": 12,
-    "xpReward": 20
+    "xpReward": 20,
+    "behavior": "seek",
+    "groupSize": 1
   },
   {
     "id": "shooter",
@@ -24,6 +28,30 @@
     "health": 18,
     "moveSpeed": 50,
     "contactDamage": 4,
-    "xpReward": 8
+    "xpReward": 8,
+    "behavior": "seek",
+    "groupSize": 1
+  },
+  {
+    "id": "kamikaze",
+    "version": 1,
+    "name": "Kamikaze",
+    "health": 8,
+    "moveSpeed": 180,
+    "contactDamage": 22,
+    "xpReward": 10,
+    "behavior": "kamikaze",
+    "groupSize": 1
+  },
+  {
+    "id": "swarm",
+    "version": 1,
+    "name": "Swarm",
+    "health": 4,
+    "moveSpeed": 130,
+    "contactDamage": 2,
+    "xpReward": 2,
+    "behavior": "seek",
+    "groupSize": 4
   }
 ]
