@@ -3,13 +3,20 @@ import { db } from '$game/save/dexie';
 import {
   createDefaultInventoryRecord,
   createDefaultStatisticsRecord,
+  type ArtifactRecord,
   type InventoryRecord,
   type StatisticsRecord,
 } from '$game/save/schema';
 
+/** Starter-owned artifacts seeded into `db.artifacts` on first launch — mirrors the artifact ids
+ * `createDefaultInventoryRecord` already auto-equips, so a fresh save has real ownership rows
+ * backing those equips rather than just an equipped-ids list with nothing owning them. */
+const STARTER_ARTIFACT_IDS = ['broken_ai_core', 'quantum_battery'];
+
 export interface MetaState {
   inventory: InventoryRecord;
   statistics: StatisticsRecord;
+  ownedArtifactIds: string[];
 }
 
 export interface RunResultInput {
@@ -27,20 +34,55 @@ function createMetaStore() {
   /** Loads owned-items and lifetime-stats records from Dexie, seeding defaults on first launch. */
   async function load(): Promise<void> {
     const now = Date.now();
-    const [existingInventory, existingStatistics] = await Promise.all([
+    const [existingInventory, existingStatistics, existingArtifacts] = await Promise.all([
       db.inventory.get('inventory'),
       db.statistics.get('statistics'),
+      db.artifacts.toArray(),
     ]);
 
     const inventory = existingInventory ?? createDefaultInventoryRecord(now);
     const statistics = existingStatistics ?? createDefaultStatisticsRecord(now);
+    const artifacts: ArtifactRecord[] = existingInventory
+      ? existingArtifacts
+      : STARTER_ARTIFACT_IDS.map((id) => ({
+          id,
+          acquiredAt: now,
+          updatedAt: now,
+          localRevision: 0,
+        }));
 
     await Promise.all([
       existingInventory ? Promise.resolve() : db.inventory.put(inventory),
       existingStatistics ? Promise.resolve() : db.statistics.put(statistics),
+      existingInventory ? Promise.resolve() : db.artifacts.bulkPut(artifacts),
     ]);
 
-    set({ inventory, statistics });
+    set({ inventory, statistics, ownedArtifactIds: artifacts.map((a) => a.id) });
+  }
+
+  /** Generic patch-and-persist helper for the Inventory record (owned/equipped weapons, drones,
+   * skins, artifacts) that every Phase 4 meta-progression purchase/equip flow goes through. */
+  async function updateInventory(patch: Partial<InventoryRecord>): Promise<void> {
+    const current = get(store);
+    if (!current) return;
+    const inventory: InventoryRecord = {
+      ...current.inventory,
+      ...patch,
+      updatedAt: Date.now(),
+      localRevision: current.inventory.localRevision + 1,
+    };
+    await db.inventory.put(inventory);
+    set({ ...current, inventory });
+  }
+
+  /** Records a newly-acquired artifact as an owned `ArtifactRecord` row. */
+  async function acquireArtifact(id: string): Promise<void> {
+    const current = get(store);
+    if (!current || current.ownedArtifactIds.includes(id)) return;
+    const now = Date.now();
+    const record: ArtifactRecord = { id, acquiredAt: now, updatedAt: now, localRevision: 0 };
+    await db.artifacts.put(record);
+    set({ ...current, ownedArtifactIds: [...current.ownedArtifactIds, id] });
   }
 
   /** Increments Statistics for a run-started event. */
@@ -77,7 +119,14 @@ function createMetaStore() {
     set({ ...current, statistics });
   }
 
-  return { subscribe, load, recordRunStarted, recordRunResult };
+  return {
+    subscribe,
+    load,
+    recordRunStarted,
+    recordRunResult,
+    updateInventory,
+    acquireArtifact,
+  };
 }
 
 /** Reactive view of owned-items (Inventory) and lifetime Statistics — the Base/Stats UI's data source. */

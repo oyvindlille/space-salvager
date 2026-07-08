@@ -42,6 +42,40 @@ export interface ConfigRegistries {
 
 export type RawConfigs = { [K in keyof ConfigRegistries]: unknown[] };
 
+/** File name per registry key — all live under `public/config/` so they're fetchable at runtime by
+ * both `BootstrapScene` (Phaser) and `app/services/configService.ts` (Svelte meta screens), which
+ * is why this lives in the Phaser-agnostic `game/config` module rather than inside the scene. */
+export const CONFIG_FILE_NAMES: { [K in keyof RawConfigs]: string } = {
+  weapons: 'weapons.json',
+  enemies: 'enemies.json',
+  bosses: 'bosses.json',
+  artifacts: 'artifacts.json',
+  upgrades: 'upgrades.json',
+  waves: 'waves.json',
+  difficultyScaling: 'difficulty-scaling.json',
+  economy: 'economy.json',
+  researchNodes: 'research-nodes.json',
+  sectors: 'sectors.json',
+  hangarNodes: 'hangar-nodes.json',
+  drones: 'drones.json',
+  weaponUnlocks: 'weapon-unlocks.json',
+  crew: 'crew.json',
+  artifactVault: 'artifact-vault.json',
+  prestige: 'prestige.json',
+  idle: 'idle.json',
+};
+
+/** Fetches and validates every config domain from `public/config/**` — the shared implementation
+ * behind both `BootstrapScene.create` (Phaser boot) and `loadGameConfig` (Svelte meta screens). */
+export async function fetchAndLoadConfigs(): Promise<ConfigRegistries> {
+  const keys = Object.keys(CONFIG_FILE_NAMES) as (keyof RawConfigs)[];
+  const fetched = await Promise.all(
+    keys.map((key) => fetch(`/config/${CONFIG_FILE_NAMES[key]}`).then((r) => r.json())),
+  );
+  const raw = Object.fromEntries(keys.map((key, i) => [key, fetched[i]])) as RawConfigs;
+  return loadConfigs(raw);
+}
+
 /** Maps each registry key to its Zod schema — keeps `loadConfigs` from repeating itself per domain. */
 const domainSchemas = {
   weapons: configSchemas.weapon,

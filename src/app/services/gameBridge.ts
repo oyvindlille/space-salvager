@@ -1,3 +1,5 @@
+import type { PlayerStatKey } from '$game/systems/stats';
+
 type Listener<T> = (payload: T) => void;
 
 /** Typed event bus — the only channel between the Svelte app and Phaser game. */
@@ -31,8 +33,23 @@ export interface RunEndedPayload {
   creditsEarned: number;
 }
 
+export interface StatModifierPayload {
+  stat: PlayerStatKey;
+  modifierType: 'flat' | 'percent';
+  amount: number;
+}
+
 export interface BridgeCommands {
-  'start-run': { loadoutWeaponId?: string; artifactIds?: string[] };
+  'start-run': {
+    loadoutWeaponId?: string;
+    artifactIds?: string[];
+    /** Permanent Hangar/Research stat bonuses resolved by `MetaProgressionService` — applied to the
+     * Stats model at run start exactly like artifact effects (see `applyStatModifierEffects`). */
+    metaStatModifiers?: StatModifierPayload[];
+    /** Owned Drone Bay drones (`DroneConfig.weaponId`s) — mounted as permanent companion weapons,
+     * same mechanism as the `gain_drone` upgrade's companion mount. */
+    droneWeaponIds?: string[];
+  };
   pause: undefined;
   resume: undefined;
   'quit-to-menu': undefined;

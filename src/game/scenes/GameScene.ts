@@ -1,5 +1,10 @@
 import Phaser from 'phaser';
-import { commandBridge, eventBridge, type UpgradeChoice } from '$app/services/gameBridge';
+import {
+  commandBridge,
+  eventBridge,
+  type StatModifierPayload,
+  type UpgradeChoice,
+} from '$app/services/gameBridge';
 import { CONFIG_REGISTRY_KEY } from './BootstrapScene';
 import type { ConfigRegistries } from '$game/config/loader';
 import type { BossConfig, EnemyConfig, WeaponConfig } from '$game/config/schemas';
@@ -36,6 +41,7 @@ import { computeDifficultyScale } from '$game/systems/difficultyScaling';
 import { applyEliteAffix, rollIsElite } from '$game/systems/eliteSystem';
 import { canEvolve, computeLevelMultipliers, levelUpWeapon } from '$game/systems/weaponLeveling';
 import { applyArtifactEffects } from '$game/systems/artifactSystem';
+import { applyStatModifierEffects } from '$game/systems/metaStatModifiers';
 import { pickPattern, resolveBossPattern, selectActivePhase } from '$game/systems/bossPatterns';
 
 const PLAYER_ENTITY_ID = 'player';
@@ -171,17 +177,34 @@ export class GameScene extends Phaser.Scene {
       this.updatePhysicsPauseState();
     });
     commandBridge.on('start-run', (payload) =>
-      this.startRun(payload?.loadoutWeaponId, payload?.artifactIds),
+      this.startRun(
+        payload?.loadoutWeaponId,
+        payload?.artifactIds,
+        payload?.metaStatModifiers,
+        payload?.droneWeaponIds,
+      ),
     );
     commandBridge.on('select-upgrade', ({ upgradeId }) => this.applyUpgrade(upgradeId));
 
     eventBridge.emit('game-ready', undefined);
   }
 
-  private startRun(loadoutWeaponId?: string, artifactIds?: string[]): void {
+  private startRun(
+    loadoutWeaponId?: string,
+    artifactIds?: string[],
+    metaStatModifiers?: StatModifierPayload[],
+    droneWeaponIds?: string[],
+  ): void {
     this.rng = createRng(Date.now() ^ 0x9e3779b9);
     this.weaponId = loadoutWeaponId ?? this.registries.weapons.all()[0].id;
     this.stats = createPlayerStatSheet(PLAYER_BASE_STATS);
+
+    // Phase 4 meta progression: permanent Hangar-node/Research-node stat bonuses resolved by
+    // `MetaProgressionService`, applied first so they layer under artifacts/upgrades exactly like
+    // any other Stats modifier (order doesn't affect the final additive/percent math).
+    if (metaStatModifiers) {
+      applyStatModifierEffects(this.stats, metaStatModifiers);
+    }
 
     // Artifacts: Phase 4 meta progression (owned/equipped Inventory) doesn't exist yet, so per
     // plan.md's Phase 3 stopgap, an explicit `artifactIds` payload wins; absent that, auto-equip
@@ -216,6 +239,13 @@ export class GameScene extends Phaser.Scene {
     this.enemiesExplodeOnDeath = false;
     this.explodeOnDeathDamage = 0;
     this.companionDroneMountIds = [];
+    // Drone Bay: owned drones (`DroneConfig.weaponId`s) start every run pre-mounted as permanent
+    // companions, the same mechanism as the `gain_drone` upgrade's mid-run companion mount.
+    for (const droneWeaponId of droneWeaponIds ?? []) {
+      const mountId = `owned_drone_${this.companionDroneMountIds.length}`;
+      this.weapons.set(mountId, { weaponId: droneWeaponId, cooldownRemainingMs: 0, level: 1 });
+      this.companionDroneMountIds.push(mountId);
+    }
     this.bossSpawned = false;
     this.bossConfig = null;
     this.bossCooldownMs = 0;
@@ -276,6 +306,7 @@ export class GameScene extends Phaser.Scene {
         durationMs: stats.durationMs,
         kills: stats.kills,
         wavesCleared: this.waveIndex,
+        difficultyMultiplier: this.currentDifficultyScale().healthMultiplier,
       }) *
         (1 + this.stats.get('creditGain')),
     );
