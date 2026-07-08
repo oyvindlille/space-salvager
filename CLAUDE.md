@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Phase 0 (scaffolding) is done: this is a working Vite + Svelte 5 + TypeScript + Phaser 3 project. Later phases are tracked in `plan.md` (sequential roadmap with checkboxes — check it for current progress before starting new work) and `docs/ui-plan.md` (UI/menu/navigation detail). Keep `spec.md` as the design source of truth for mechanics, stats, and systems — check it before introducing new ones, and update it if design decisions change.
+This is a working Vite + Svelte 5 + TypeScript + Phaser 3 project, past scaffolding and into active feature work. Current progress is tracked in `plan.md` (sequential roadmap with checkboxes — always check it for current phase/status before starting new work) and `docs/ui-plan.md` (UI/menu/navigation detail). Keep `spec.md` as the design source of truth for mechanics, stats, and systems — check it before introducing new ones, and update it if design decisions change.
 
 ## Commands
 
