@@ -16,17 +16,42 @@ export class GameBridge<Events extends object> {
   }
 }
 
+export interface UpgradeChoice {
+  id: string;
+  name: string;
+  description: string;
+  rarity: 'common' | 'rare' | 'epic' | 'legendary';
+}
+
+export interface RunEndedPayload {
+  durationMs: number;
+  waveReached: number;
+  kills: number;
+  damageDone: number;
+  creditsEarned: number;
+}
+
 export interface BridgeCommands {
-  'start-run': { loadoutWeaponId: string };
+  'start-run': { loadoutWeaponId?: string };
   pause: undefined;
   resume: undefined;
   'quit-to-menu': undefined;
+  'select-upgrade': { upgradeId: string };
 }
 
 export interface BridgeEvents {
   'game-ready': undefined;
-  'hud-tick': { hp: number; maxHp: number; xp: number; xpToNext: number; level: number };
-  'run-ended': { durationMs: number; wave: number };
+  'hud-tick': {
+    hp: number;
+    maxHp: number;
+    xp: number;
+    xpToNext: number;
+    level: number;
+    elapsedMs: number;
+    wave: number;
+  };
+  'level-up': { choices: UpgradeChoice[] };
+  'run-ended': RunEndedPayload;
 }
 
 export const commandBridge = new GameBridge<BridgeCommands>();

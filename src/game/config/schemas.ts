@@ -40,6 +40,7 @@ export const enemyConfigSchema = z.object({
   health: z.number().positive(),
   moveSpeed: z.number().positive(),
   contactDamage: z.number().nonnegative(),
+  xpReward: z.number().positive(),
 });
 export type EnemyConfig = z.infer<typeof enemyConfigSchema>;
 

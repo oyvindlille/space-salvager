@@ -5,7 +5,8 @@
     "name": "Scout",
     "health": 12,
     "moveSpeed": 90,
-    "contactDamage": 5
+    "contactDamage": 5,
+    "xpReward": 5
   },
   {
     "id": "tank",
@@ -13,7 +14,8 @@
     "name": "Tank",
     "health": 60,
     "moveSpeed": 35,
-    "contactDamage": 12
+    "contactDamage": 12,
+    "xpReward": 20
   },
   {
     "id": "shooter",
@@ -21,6 +23,7 @@
     "name": "Shooter",
     "health": 18,
     "moveSpeed": 50,
-    "contactDamage": 4
+    "contactDamage": 4,
+    "xpReward": 8
   }
 ]

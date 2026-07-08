@@ -8,15 +8,28 @@ export interface RunState {
   xp: number;
   xpToNext: number;
   level: number;
+  elapsedMs: number;
+  wave: number;
 }
 
-const initialState: RunState = { active: false, hp: 0, maxHp: 0, xp: 0, xpToNext: 0, level: 1 };
+const initialState: RunState = {
+  active: false,
+  hp: 0,
+  maxHp: 0,
+  xp: 0,
+  xpToNext: 0,
+  level: 1,
+  elapsedMs: 0,
+  wave: 1,
+};
 
 function createRunStore() {
   const { subscribe, set, update } = writable<RunState>(initialState);
 
-  eventBridge.on('game-ready', () => set({ ...initialState, active: true }));
-  eventBridge.on('hud-tick', (payload) => update((state) => ({ ...state, ...payload })));
+  eventBridge.on('game-ready', () => set({ ...initialState }));
+  eventBridge.on('hud-tick', (payload) =>
+    update((state) => ({ ...state, ...payload, active: true })),
+  );
   eventBridge.on('run-ended', () => update((state) => ({ ...state, active: false })));
 
   return { subscribe };
