@@ -1,8 +1,8 @@
+import { configureAdsService } from '$app/services/adsService';
+import { maybePushCloudSave } from '$app/services/backendOrchestrator';
 import { metaStore } from '$app/stores/metaStore';
 import { playerStore } from '$app/stores/playerStore';
 import { settingsStore } from '$app/stores/settingsStore';
-import { configureAdsService } from '$app/services/adsService';
-import { maybePushCloudSave } from '$app/services/backendOrchestrator';
 import { db } from '$game/save/dexie';
 import { SaveManager } from '$game/save/saveManager';
 import { get } from 'svelte/store';

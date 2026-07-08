@@ -1,11 +1,11 @@
 import { playerStore } from '$app/stores/playerStore';
 import { db } from '$game/save/dexie';
 import {
-  createDefaultInventoryRecord,
-  createDefaultStatisticsRecord,
-  type ArtifactRecord,
-  type InventoryRecord,
-  type StatisticsRecord,
+    createDefaultInventoryRecord,
+    createDefaultStatisticsRecord,
+    type ArtifactRecord,
+    type InventoryRecord,
+    type StatisticsRecord,
 } from '$game/save/schema';
 import { get, writable } from 'svelte/store';
 

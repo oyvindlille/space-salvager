@@ -1,6 +1,6 @@
-import { writable, get } from 'svelte/store';
 import { db } from '$game/save/dexie';
 import { createDefaultPlayerRecord, type PlayerRecord } from '$game/save/schema';
+import { get, writable } from 'svelte/store';
 
 function createPlayerStore() {
   const store = writable<PlayerRecord | undefined>(undefined);

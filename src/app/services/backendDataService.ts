@@ -1,13 +1,13 @@
-import { z } from 'zod';
-import { writable } from 'svelte/store';
-import { getSupabaseClient, isOnline, isSupabaseConfigured } from './supabaseClient';
-import {
-  applyRemoteConfigPatch,
-  parseRemoteConfigRows,
-  type RemoteConfigPatch,
-} from './remoteConfigService';
-import { loadGameConfig } from './configService';
 import type { ConfigRegistries } from '$game/config/loader';
+import { writable } from 'svelte/store';
+import { z } from 'zod';
+import { loadGameConfig } from './configService';
+import {
+    applyRemoteConfigPatch,
+    parseRemoteConfigRows,
+    type RemoteConfigPatch,
+} from './remoteConfigService';
+import { getSupabaseClient, isOnline, isSupabaseConfigured } from './supabaseClient';
 
 let cachedPatch: RemoteConfigPatch | undefined;
 

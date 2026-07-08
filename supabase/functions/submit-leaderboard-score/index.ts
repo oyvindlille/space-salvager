@@ -1,5 +1,5 @@
 // Supabase Edge Function — validates client-submitted run scores before insert.
-// Deploy: `supabase functions deploy submit-leaderboard-score`
+// Uses service role for insert so clients cannot bypass plausibility checks via direct REST.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -25,7 +25,6 @@ function isPlausible(payload: SubmitPayload): boolean {
   if (payload.wave < 1 || payload.wave > MAX_WAVE) return false;
   if (payload.durationMs < 30_000 || payload.durationMs > MAX_DURATION_MS) return false;
   if (payload.kills < 0 || payload.kills > MAX_KILLS) return false;
-  // Rough sanity: kills per minute shouldn't exceed a generous ceiling.
   const killsPerMinute = payload.kills / (payload.durationMs / 60_000);
   return killsPerMinute <= 500;
 }
@@ -40,16 +39,22 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
   }
 
-  const supabase = createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-    { global: { headers: { Authorization: authHeader } } },
-  );
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+
+  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
+    return new Response(JSON.stringify({ error: 'Server misconfigured' }), { status: 500 });
+  }
+
+  const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } },
+  });
 
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser();
+  } = await authClient.auth.getUser();
   if (authError || !user) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
   }
@@ -65,7 +70,8 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'Implausible run stats' }), { status: 422 });
   }
 
-  const { error: insertError } = await supabase.from('leaderboard_entries').insert({
+  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+  const { error: insertError } = await adminClient.from('leaderboard_entries').insert({
     user_id: user.id,
     display_name: payload.displayName ?? null,
     score: Math.floor(payload.score),

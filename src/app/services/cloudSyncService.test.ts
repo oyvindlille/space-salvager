@@ -1,13 +1,13 @@
-import { describe, expect, it } from 'vitest';
 import {
-  createDefaultInventoryRecord,
-  createDefaultPlayerRecord,
-  createDefaultSettingsRecord,
-  createDefaultStatisticsRecord,
-  SAVE_VERSION,
+    createDefaultInventoryRecord,
+    createDefaultPlayerRecord,
+    createDefaultSettingsRecord,
+    createDefaultStatisticsRecord,
+    SAVE_VERSION,
 } from '$game/save/schema';
-import { hasMeaningfulDivergence, resolveCloudSyncConflict } from './cloudSyncService';
+import { describe, expect, it } from 'vitest';
 import type { CloudSaveBlob } from './cloudSaveTypes';
+import { hasMeaningfulDivergence, resolveCloudSyncConflict } from './cloudSyncService';
 
 function makeBlob(overrides?: {
   player?: Partial<ReturnType<typeof createDefaultPlayerRecord>>;

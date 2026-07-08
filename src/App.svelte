@@ -1,12 +1,12 @@
 <script lang="ts">
+  import {
+      initBackendServices,
+      registerCloudSyncLifecycleHooks,
+  } from '$app/services/backendOrchestrator';
   import { commandBridge, eventBridge } from '$app/services/gameBridge';
   import { computeAndGrantIdleRewards } from '$app/services/idleRewardService';
   import { initRouter, navigate, showTabBar } from '$app/services/router';
   import { initRunResultService } from '$app/services/runResultService';
-  import {
-    initBackendServices,
-    registerCloudSyncLifecycleHooks,
-  } from '$app/services/backendOrchestrator';
   import { initSaveOrchestrator } from '$app/services/saveOrchestrator';
   import { initStatsTracker } from '$app/services/statsTracker';
   import { gameSessionStore } from '$app/stores/gameSessionStore';

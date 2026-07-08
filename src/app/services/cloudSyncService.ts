@@ -1,15 +1,15 @@
+import { configureAdsService } from '$app/services/adsService';
 import { metaStore } from '$app/stores/metaStore';
 import { playerStore } from '$app/stores/playerStore';
 import { settingsStore } from '$app/stores/settingsStore';
-import { configureAdsService } from '$app/services/adsService';
 import { db } from '$game/save/dexie';
 import { SAVE_VERSION } from '$game/save/schema';
 import { getAuthState } from './authService';
 import {
-  getBlobRevision,
-  getBlobTimestamp,
-  isValidCloudSaveBlob,
-  type CloudSaveBlob,
+    getBlobRevision,
+    getBlobTimestamp,
+    isValidCloudSaveBlob,
+    type CloudSaveBlob,
 } from './cloudSaveTypes';
 import { getSupabaseClient, isOnline, isSupabaseConfigured } from './supabaseClient';
 
@@ -208,16 +208,19 @@ export async function pushCloudSave(reason: string): Promise<boolean> {
     const timestamp = getBlobTimestamp(blob);
     const revision = getBlobRevision(blob);
 
-    const { error } = await supabase.from('cloud_saves').upsert({
-      user_id: auth.userId,
-      save_version: blob.saveVersion,
-      updated_at: new Date(timestamp).toISOString(),
-      local_revision: revision,
-      credits: blob.player.credits,
-      sector_reached: blob.player.sectorReached,
-      highest_wave: blob.statistics.highestWave,
-      save_blob: blob,
-    });
+    const { error } = await supabase.from('cloud_saves').upsert(
+      {
+        user_id: auth.userId,
+        save_version: blob.saveVersion,
+        updated_at: new Date(timestamp).toISOString(),
+        local_revision: revision,
+        credits: blob.player.credits,
+        sector_reached: blob.player.sectorReached,
+        highest_wave: blob.statistics.highestWave,
+        save_blob: blob,
+      },
+      { onConflict: 'user_id' },
+    );
 
     if (error) {
       console.warn(`[cloud-sync] push (${reason}) failed:`, error.message);

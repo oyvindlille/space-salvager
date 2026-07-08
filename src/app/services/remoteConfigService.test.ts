@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { ConfigRegistry } from '$game/config/registry';
+import { describe, expect, it } from 'vitest';
 import { applyRemoteConfigPatch } from './remoteConfigService';
 
 describe('applyRemoteConfigPatch', () => {

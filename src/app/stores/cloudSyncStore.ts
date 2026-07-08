@@ -1,5 +1,5 @@
-import { writable } from 'svelte/store';
 import type { CloudSyncConflict } from '$app/services/cloudSyncService';
+import { writable } from 'svelte/store';
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
 

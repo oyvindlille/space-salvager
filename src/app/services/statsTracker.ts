@@ -5,9 +5,9 @@ import { db } from '$game/save/dexie';
 import type { AchievementRecord, StatisticsRecord } from '$game/save/schema';
 import { get } from 'svelte/store';
 import {
-  getAchievementDefinitions,
-  type AchievementConditionType,
-  type AchievementDefinition,
+    getAchievementDefinitions,
+    type AchievementConditionType,
+    type AchievementDefinition,
 } from './achievementDefinitions';
 
 export interface AchievementProgress {

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { navigate } from '$app/services/router';
   import { syncNow } from '$app/services/backendOrchestrator';
-  import { isOnline, isSupabaseConfigured } from '$app/services/supabaseClient';
   import { restorePurchases } from '$app/services/restorePurchasesService';
+  import { navigate } from '$app/services/router';
+  import { isOnline, isSupabaseConfigured } from '$app/services/supabaseClient';
   import { cloudSyncStore } from '$app/stores/cloudSyncStore';
   import { restorePurchasesStore } from '$app/stores/restorePurchasesStore';
   import { settingsStore } from '$app/stores/settingsStore';

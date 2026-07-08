@@ -1,6 +1,6 @@
 import { cloudSyncStore } from '$app/stores/cloudSyncStore';
-import { ensureAnonymousAuth } from './authService';
 import { logAnalyticsEvent } from './analyticsService';
+import { ensureAnonymousAuth } from './authService';
 import { fetchAndApplyRemoteConfig, fetchDailyEvent } from './backendDataService';
 import { pullCloudSaveOnLaunch, pushCloudSave, type PullCloudSaveResult } from './cloudSyncService';
 import { isOnline, isSupabaseConfigured } from './supabaseClient';

@@ -3,8 +3,8 @@ import { playerStore } from '$app/stores/playerStore';
 import type { PrestigeConfig } from '$game/config/schemas';
 import { calculateSalvageTokens, canPrestige } from '$game/economy/prestigeFormula';
 import { get } from 'svelte/store';
-import { loadGameConfig } from './configService';
 import { maybePushCloudSave } from './backendOrchestrator';
+import { loadGameConfig } from './configService';
 
 export async function getPrestigeConfig(): Promise<PrestigeConfig> {
   const config = await loadGameConfig();

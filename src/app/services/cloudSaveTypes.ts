@@ -1,12 +1,12 @@
-import { SAVE_VERSION } from '$game/save/schema';
 import type {
-  AchievementRecord,
-  ArtifactRecord,
-  InventoryRecord,
-  PlayerRecord,
-  SettingsRecord,
-  StatisticsRecord,
+    AchievementRecord,
+    ArtifactRecord,
+    InventoryRecord,
+    PlayerRecord,
+    SettingsRecord,
+    StatisticsRecord,
 } from '$game/save/schema';
+import { SAVE_VERSION } from '$game/save/schema';
 
 /** Full local save snapshot uploaded to `cloud_saves.save_blob`. */
 export interface CloudSaveBlob {

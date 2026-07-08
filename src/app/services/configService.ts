@@ -1,5 +1,5 @@
-import { fetchAndLoadConfigs } from '$game/config/loader';
 import type { ConfigRegistries } from '$game/config/loader';
+import { fetchAndLoadConfigs } from '$game/config/loader';
 
 let cached: ConfigRegistries | undefined;
 let inFlight: Promise<ConfigRegistries> | undefined;

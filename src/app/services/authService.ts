@@ -32,7 +32,11 @@ export async function ensureAnonymousAuth(): Promise<AuthState | undefined> {
 
   const { data, error } = await supabase.auth.signInAnonymously();
   if (error || !data.user) {
-    console.warn('[auth] anonymous sign-in failed:', error?.message);
+    const hint =
+      error?.message?.includes('Anonymous sign-ins are disabled')
+        ? ' — enable Anonymous Sign-Ins in Supabase Dashboard → Authentication → Providers'
+        : '';
+    console.warn('[auth] anonymous sign-in failed:', `${error?.message ?? 'unknown'}${hint}`);
     return undefined;
   }
 
@@ -42,10 +46,13 @@ export async function ensureAnonymousAuth(): Promise<AuthState | undefined> {
   };
 
   // Upsert a profile row for leaderboard display name resolution later.
-  await supabase.from('profiles').upsert({
-    id: data.user.id,
-    updated_at: new Date().toISOString(),
-  });
+  await supabase.from('profiles').upsert(
+    {
+      id: data.user.id,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' },
+  );
 
   return cachedAuth;
 }
