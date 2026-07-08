@@ -11,26 +11,33 @@
   } from '$app/services/metaProgressionService';
   import { metaStore } from '$app/stores/metaStore';
   import { playerStore } from '$app/stores/playerStore';
+  import BottomSheet from '$app/ui/components/BottomSheet.svelte';
   import Button from '$app/ui/components/Button.svelte';
-  import Card from '$app/ui/components/Card.svelte';
   import CurrencyBar from '$app/ui/components/CurrencyBar.svelte';
   import PageShell from '$app/ui/components/PageShell.svelte';
   import type {
     ArtifactConfig,
     ArtifactVaultConfig,
     DroneConfig,
+    WeaponConfig,
     WeaponUnlockConfig,
   } from '$game/config/schemas';
   import { onMount } from 'svelte';
 
   type Filter = 'weapons' | 'artifacts' | 'drones' | 'skins';
 
+  type SelectedItem =
+    | { kind: 'weapon'; config: WeaponUnlockConfig; weapon: WeaponConfig | undefined }
+    | { kind: 'artifact'; config: ArtifactConfig }
+    | { kind: 'drone'; config: DroneConfig };
+
   let filter: Filter = 'weapons';
   let weapons: WeaponUnlockConfig[] = [];
+  let weaponConfigs = new Map<string, WeaponConfig>();
   let artifacts: ArtifactConfig[] = [];
   let drones: DroneConfig[] = [];
   let vaultConfig: ArtifactVaultConfig | null = null;
-  let selectedId: string | null = null;
+  let selected: SelectedItem | null = null;
 
   onMount(async () => {
     const [unlocks, config, droneList, vault] = await Promise.all([
@@ -40,6 +47,7 @@
       getArtifactVaultConfig(),
     ]);
     weapons = unlocks;
+    weaponConfigs = new Map(config.weapons.all().map((w) => [w.id, w]));
     artifacts = config.artifacts.all();
     drones = droneList;
     vaultConfig = vault;
@@ -56,6 +64,12 @@
   $: ownedDroneIds = $metaStore?.inventory.ownedDroneIds ?? [];
   $: ownedSkinIds = $metaStore?.inventory.ownedSkinIds ?? [];
 
+  $: sheetTitle = selected
+    ? selected.kind === 'weapon'
+      ? (selected.weapon?.name ?? selected.config.id.replace(/_/g, ' '))
+      : selected.config.name
+    : '';
+
   async function toggleWeaponEquip(id: string): Promise<void> {
     await equipWeapon(id);
   }
@@ -70,8 +84,30 @@
     }
   }
 
-  function selectItem(id: string): void {
-    selectedId = selectedId === id ? null : id;
+  function openWeapon(w: WeaponUnlockConfig): void {
+    selected = { kind: 'weapon', config: w, weapon: weaponConfigs.get(w.id) };
+  }
+
+  function openArtifact(a: ArtifactConfig): void {
+    selected = { kind: 'artifact', config: a };
+  }
+
+  function openDrone(d: DroneConfig): void {
+    selected = { kind: 'drone', config: d };
+  }
+
+  function closeSheet(): void {
+    selected = null;
+  }
+
+  function equipSelectedWeapon(): void {
+    if (selected?.kind !== 'weapon') return;
+    void toggleWeaponEquip(selected.config.id);
+  }
+
+  function toggleSelectedArtifact(): void {
+    if (selected?.kind !== 'artifact') return;
+    void toggleArtifact(selected.config.id);
   }
 </script>
 
@@ -96,20 +132,12 @@
         {#each weapons as w (w.id)}
           {#if w.defaultOwned || ownedWeaponIds.includes(w.id)}
             <li>
-              <button class="item" on:click={() => selectItem(w.id)}>
-                <span class="name">{w.id.replace(/_/g, ' ')}</span>
+              <button class="item" on:click={() => openWeapon(w)}>
+                <span class="name">{weaponConfigs.get(w.id)?.name ?? w.id.replace(/_/g, ' ')}</span>
                 {#if equippedWeaponIds.includes(w.id)}
                   <span class="badge">Equipped</span>
                 {/if}
               </button>
-              {#if selectedId === w.id}
-                <Card padding={true}>
-                  <p>Starting weapon for your next run.</p>
-                  {#if !equippedWeaponIds.includes(w.id)}
-                    <Button on:click={() => toggleWeaponEquip(w.id)}>Equip</Button>
-                  {/if}
-                </Card>
-              {/if}
             </li>
           {/if}
         {/each}
@@ -117,28 +145,12 @@
         {#each artifacts as a (a.id)}
           {#if ownedArtifactIds.includes(a.id)}
             <li>
-              <button class="item" on:click={() => selectItem(a.id)}>
+              <button class="item" on:click={() => openArtifact(a)}>
                 <span class="name">{a.name}</span>
                 {#if equippedArtifactIds.includes(a.id)}
                   <span class="badge">Equipped</span>
                 {/if}
               </button>
-              {#if selectedId === a.id}
-                <Card padding={true}>
-                  <p>{a.description}</p>
-                  <Button
-                    disabled={!equippedArtifactIds.includes(a.id) &&
-                      equippedArtifactIds.length >= capacity}
-                    title={equippedArtifactIds.length >= capacity &&
-                    !equippedArtifactIds.includes(a.id)
-                      ? `Max ${capacity} artifacts equipped (upgrade Vault for more)`
-                      : undefined}
-                    on:click={() => toggleArtifact(a.id)}
-                  >
-                    {equippedArtifactIds.includes(a.id) ? 'Unequip' : 'Equip'}
-                  </Button>
-                </Card>
-              {/if}
             </li>
           {/if}
         {/each}
@@ -146,15 +158,10 @@
         {#each drones as d (d.id)}
           {#if ownedDroneIds.includes(d.id)}
             <li>
-              <button class="item" on:click={() => selectItem(d.id)}>
-                <span class="name">{d.id.replace(/_/g, ' ')}</span>
+              <button class="item" on:click={() => openDrone(d)}>
+                <span class="name">{d.name}</span>
                 <span class="badge">Owned</span>
               </button>
-              {#if selectedId === d.id}
-                <Card padding={true}>
-                  <p>Deploys automatically as a companion weapon each run.</p>
-                </Card>
-              {/if}
             </li>
           {/if}
         {/each}
@@ -167,6 +174,64 @@
     </ul>
   </PageShell>
 </div>
+
+<BottomSheet open={selected !== null} title={sheetTitle} on:close={closeSheet}>
+  {#if selected?.kind === 'weapon'}
+    <p class="desc">Starting weapon for your next run.</p>
+    {#if selected.weapon}
+      <dl class="stats">
+        <dt>Type</dt>
+        <dd>{selected.weapon.type}</dd>
+        <dt>Damage</dt>
+        <dd>{selected.weapon.damage}</dd>
+        <dt>Cooldown</dt>
+        <dd>{(selected.weapon.cooldownMs / 1000).toFixed(1)}s</dd>
+        <dt>Max Level</dt>
+        <dd>{selected.weapon.maxLevel}</dd>
+      </dl>
+    {/if}
+    <div class="sheet-actions">
+      {#if equippedWeaponIds.includes(selected.config.id)}
+        <p class="status equipped">Currently equipped</p>
+      {:else}
+        <Button on:click={equipSelectedWeapon}>Equip</Button>
+      {/if}
+    </div>
+  {:else if selected?.kind === 'artifact'}
+    <p class="desc">{selected.config.description}</p>
+    <ul class="effects">
+      {#each selected.config.effects as effect}
+        <li>
+          {#if effect.kind === 'statModifier'}
+            {effect.stat} ({effect.modifierType === 'percent' ? `${Math.round(effect.amount * 100)}%` : effect.amount})
+          {:else}
+            {effect.kind}
+          {/if}
+        </li>
+      {/each}
+    </ul>
+    <div class="sheet-actions">
+      <Button
+        disabled={!equippedArtifactIds.includes(selected.config.id) &&
+          equippedArtifactIds.length >= capacity}
+        title={equippedArtifactIds.length >= capacity &&
+        !equippedArtifactIds.includes(selected.config.id)
+          ? `Max ${capacity} artifacts equipped (upgrade Vault for more)`
+          : undefined}
+        on:click={toggleSelectedArtifact}
+      >
+        {equippedArtifactIds.includes(selected.config.id) ? 'Unequip' : 'Equip'}
+      </Button>
+    </div>
+  {:else if selected?.kind === 'drone'}
+    <p class="desc">{selected.config.description}</p>
+    <dl class="stats">
+      <dt>Weapon</dt>
+      <dd>{selected.config.weaponId.replace(/_/g, ' ')}</dd>
+    </dl>
+    <p class="status">Deploys automatically as a companion weapon each run.</p>
+  {/if}
+</BottomSheet>
 
 <style>
   .page {
@@ -242,13 +307,51 @@
     padding: 24px;
   }
 
-  li :global(.card) {
-    margin-top: 6px;
+  .desc {
+    margin: 0 0 12px;
+    opacity: 0.85;
   }
 
-  li :global(.card p) {
-    margin: 0 0 10px;
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0 0 12px;
+  }
+
+  dt {
+    opacity: 0.65;
     font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+  }
+
+  .effects {
+    margin: 0;
+    padding-left: 18px;
     opacity: 0.8;
+    font-size: 13px;
+  }
+
+  .status {
+    margin: 0;
+    font-size: 13px;
+    opacity: 0.75;
+    text-align: center;
+  }
+
+  .status.equipped {
+    color: #7dffb0;
+  }
+
+  .sheet-actions {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 </style>

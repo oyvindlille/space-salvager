@@ -4,7 +4,7 @@ This plan turns `spec.md` into a buildable roadmap. It is organized into sequent
 
 Every actionable item below is a checkbox — check it off (`- [x]`) only once it's actually implemented and verified, not just started. Update this file as work lands so it stays an accurate progress tracker, not just a plan.
 
-**Status at a glance:** Phases 0–4 done. **Phase 5 (full UI/UX shell) is nearly complete** — hash router + 5-tab nav, all primary pages, in-run HUD/pause (with in-run Settings overlay)/boss banner, `settingsStore`, achievements in `public/config/achievements.json`, `PurchaseConfirmDialog` (≥200 cr threshold), `PrestigeConfirmDialog`, Base sub-pages on `UpgradeRow`, and accordion `ResearchTreeView` all landed. Remaining Phase 5 polish: inventory bottom-sheet detail, research graph upgrade (optional), `RestorePurchasesResult` dialog. Phases 6–9 not started.
+**Status at a glance:** Phases 0–4 done. **Phase 5 (full UI/UX shell) complete** — hash router + 5-tab nav, all primary pages, in-run HUD/pause (with in-run Settings overlay)/boss banner, `settingsStore`, achievements in `public/config/achievements.json`, `PurchaseConfirmDialog` (≥200 cr threshold), `PrestigeConfirmDialog`, Base sub-pages on `UpgradeRow`, accordion `ResearchTreeView`, inventory bottom-sheet detail, and `RestorePurchasesResultDialog` (stub service until Phase 6 IAP) all landed. Phases 6–9 not started.
 
 Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
@@ -152,7 +152,7 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
 ---
 
-## Phase 5 — Full UI/UX Shell (in progress)
+## Phase 5 — Full UI/UX Shell ✅ (done)
 
 **Goal:** Everything outside gameplay: menus, navigation, settings, achievements, statistics, inventory — polish pass on Svelte app shell.
 
@@ -166,7 +166,7 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 - [x] **Settings**: audio volume groups (Music/Effects/UI) wired to Howler group gain stubs, control sensitivity, accessibility toggles — see `docs/ui-plan.md` §5.6 (account/cloud sync + restore purchases stubbed until Phases 6/7).
 - [x] **Achievements**: inline `AchievementDefinition` list + evaluator on `run-ended`/`boss-defeated` via `statsTracker.ts` — see `docs/ui-plan.md` §5.7.
 - [x] **Statistics**: dashboard reading the `statistics` Dexie table — write-side increments share `runResultService`/`statsTracker` bridge listeners — see `docs/ui-plan.md` §5.7.
-- [x] **Inventory**: view of owned weapons/artifacts/drones/skins with equip/unequip flows feeding into run-start loadout selection — see `docs/ui-plan.md` §5.4.
+- [x] **Inventory**: view of owned weapons/artifacts/drones/skins with equip/unequip flows feeding into run-start loadout selection — see `docs/ui-plan.md` §5.4. Item detail uses `BottomSheet.svelte` (tap row → slide-up sheet with stats/effects + equip action).
 - [x] **Shared component library** (Button, CurrencyPill, Card, Dialog, TabBar, ProgressBar, BaseSubPage, UpgradeRow, ResearchTreeView, SettingsPanel, etc.) — see `docs/ui-plan.md` §7. Base sub-pages now use `UpgradeRow` + `BaseSubPage`; `PrestigeConfirmDialog` + `PurchaseConfirmDialog` landed.
 
 **Open decisions before starting this phase:** three UX calls are flagged as needing your sign-off in `docs/ui-plan.md` §10 (Base page structure, research tree visualization approach, Achievements/Statistics as tabs or not).

@@ -1,7 +1,11 @@
 <script lang="ts">
   import { navigate } from '$app/services/router';
+  import { restorePurchases } from '$app/services/restorePurchasesService';
+  import { restorePurchasesStore } from '$app/stores/restorePurchasesStore';
   import { settingsStore } from '$app/stores/settingsStore';
   import Button from '$app/ui/components/Button.svelte';
+
+  let restoring = false;
 
   export let compact = false;
   export let onClose: (() => void) | undefined = undefined;
@@ -18,6 +22,17 @@
     const current = $settingsStore;
     if (!current) return;
     void settingsStore.update({ [key]: !current[key] });
+  }
+
+  async function handleRestorePurchases(): Promise<void> {
+    if (restoring) return;
+    restoring = true;
+    try {
+      const result = await restorePurchases();
+      restorePurchasesStore.show(result);
+    } finally {
+      restoring = false;
+    }
   }
 </script>
 
@@ -111,7 +126,9 @@
         <button class="link" on:click={() => navigate('/achievements')}>Achievements</button>
         <button class="link" on:click={() => navigate('/statistics')}>Statistics</button>
       </div>
-      <Button disabled title="Phase 6">Restore Purchases — Coming Soon</Button>
+      <Button disabled={restoring} on:click={handleRestorePurchases}>
+        {restoring ? 'Restoring…' : 'Restore Purchases'}
+      </Button>
       <div class="legal">
         <a href="https://example.com/privacy" target="_blank" rel="noopener">Privacy Policy</a>
         <a href="https://example.com/terms" target="_blank" rel="noopener">Terms of Service</a>

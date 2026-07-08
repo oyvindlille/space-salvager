@@ -110,7 +110,7 @@ One page, internal secondary tab strip (not the bottom nav) — see design ratio
 
 - [ ] Filterable list/grid: Weapons / Artifacts / Drones / Skins (tab or segmented control within the page).
 - [ ] Equip/unequip toggles, with the 3-artifact-max constraint enforced in the UI (disable further equips past 3 with an explanatory tooltip, not a silent failure).
-- [ ] Tapping an item shows a detail sheet (bottom sheet, not full navigation) with full stats/description.
+- [x] Tapping an item shows a detail sheet (bottom sheet, not full navigation) with full stats/description.
 
 ### 5.5 `LoadoutPage`
 
@@ -125,7 +125,7 @@ One page, internal secondary tab strip (not the bottom nav) — see design ratio
 - [ ] Accessibility: colorblind palette toggle, reduced screen-shake/flash toggle, control sensitivity slider.
 - [ ] Account: sign-in state (anonymous vs. linked), "Link Apple/Google/Email" CTA (Phase 7), cloud save status + manual "Sync now".
 - [ ] Legal: privacy policy / terms links (required for store listing — placeholder links until legal content exists).
-- [ ] "Restore Purchases" button (IAP requirement on both stores).
+- [x] "Restore Purchases" button (IAP requirement on both stores) — wired with stub `restorePurchasesService` until Phase 6; shows `RestorePurchasesResultDialog`.
 
 ### 5.7 `AchievementsPage` / `StatisticsPage`
 
@@ -148,7 +148,7 @@ One page, internal secondary tab strip (not the bottom nav) — see design ratio
 | `PrestigeConfirmDialog`  | Tapping Prestige in Base                                                          |                             Yes                              | Explicit two-step confirm (irreversible, resets weapons/credits) — show exactly what's reset vs. kept, pulled live from `PrestigeService` so this never drifts from actual behavior. |
 | `RestorePurchasesResult` | Settings "Restore Purchases"                                                      |                             Yes                              | Ack only.                                                                                                                                                                            |
 
-- [x] All dialogs share a `Dialog.svelte` base component (backdrop, card, close affordance policy driven by a `dismissible` prop) so blocking/non-blocking behavior is enforced structurally, not by convention per-dialog. `PrestigeConfirmDialog` + `PurchaseConfirmDialog` landed; `RestorePurchasesResult` deferred to Phase 6.
+- [x] All dialogs share a `Dialog.svelte` base component (backdrop, card, close affordance policy driven by a `dismissible` prop) so blocking/non-blocking behavior is enforced structurally, not by convention per-dialog. `PrestigeConfirmDialog` + `PurchaseConfirmDialog` + `RestorePurchasesResultDialog` landed.
 
 ## 7. Component library starter set
 
@@ -160,6 +160,7 @@ Build these as generic, reusable atoms before building page-specific layouts —
 - [ ] `Card.svelte` (used for upgrade-choice options, shop items, achievement tiles).
 - [ ] `Dialog.svelte` (base modal shell, see §6).
 - [ ] `TabBar.svelte` / `BaseTabStrip.svelte` (see §3, §5.2).
+- [x] `BottomSheet.svelte` (inventory item detail — slide-up sheet with backdrop dismiss).
 - [ ] `ProgressBar.svelte` (HP/Shield/XP bars — parameterized by fill %, color, segments).
 - [ ] Number formatting util (`formatCurrency`, `formatDuration`) in `app/services/` — large-number formatting (1.2K/3.4M) will matter quickly given idle-game currency growth; build it once, not per-screen.
 

@@ -12,6 +12,7 @@
   import TabBar from '$app/ui/components/TabBar.svelte';
   import OfflineRewardDialog from '$app/ui/dialogs/OfflineRewardDialog.svelte';
   import PurchaseConfirmDialog from '$app/ui/dialogs/PurchaseConfirmDialog.svelte';
+  import RestorePurchasesResultDialog from '$app/ui/dialogs/RestorePurchasesResultDialog.svelte';
   import UpgradeChoiceDialog from '$app/ui/dialogs/UpgradeChoiceDialog.svelte';
   import RunPage from '$app/ui/pages/RunPage.svelte';
   import RunSummaryPage from '$app/ui/pages/RunSummaryPage.svelte';
@@ -94,6 +95,7 @@
   {/if}
 
   <PurchaseConfirmDialog />
+  <RestorePurchasesResultDialog />
 </div>
 
 <style>
