@@ -1,0 +1,11 @@
+[
+  {
+    "id": "default",
+    "version": 1,
+    "baseCapacity": 3,
+    "capacityPerLevel": 1,
+    "baseCost": 300,
+    "costGrowth": 1.8,
+    "maxLevel": 5
+  }
+]

@@ -1,15 +1,22 @@
 import {
   configSchemas,
   type ArtifactConfig,
+  type ArtifactVaultConfig,
   type BossConfig,
+  type CrewConfig,
   type DifficultyScalingConfig,
+  type DroneConfig,
   type EconomyConfig,
   type EnemyConfig,
+  type HangarNodeConfig,
+  type IdleConfig,
+  type PrestigeConfig,
   type ResearchNodeConfig,
   type SectorConfig,
   type UpgradeConfig,
   type WaveConfig,
   type WeaponConfig,
+  type WeaponUnlockConfig,
 } from './schemas';
 import { ConfigRegistry } from './registry';
 
@@ -24,6 +31,13 @@ export interface ConfigRegistries {
   economy: ConfigRegistry<EconomyConfig>;
   researchNodes: ConfigRegistry<ResearchNodeConfig>;
   sectors: ConfigRegistry<SectorConfig>;
+  hangarNodes: ConfigRegistry<HangarNodeConfig>;
+  drones: ConfigRegistry<DroneConfig>;
+  weaponUnlocks: ConfigRegistry<WeaponUnlockConfig>;
+  crew: ConfigRegistry<CrewConfig>;
+  artifactVault: ConfigRegistry<ArtifactVaultConfig>;
+  prestige: ConfigRegistry<PrestigeConfig>;
+  idle: ConfigRegistry<IdleConfig>;
 }
 
 export type RawConfigs = { [K in keyof ConfigRegistries]: unknown[] };
@@ -40,6 +54,13 @@ const domainSchemas = {
   economy: configSchemas.economy,
   researchNodes: configSchemas.researchNode,
   sectors: configSchemas.sector,
+  hangarNodes: configSchemas.hangarNode,
+  drones: configSchemas.drone,
+  weaponUnlocks: configSchemas.weaponUnlock,
+  crew: configSchemas.crew,
+  artifactVault: configSchemas.artifactVault,
+  prestige: configSchemas.prestige,
+  idle: configSchemas.idle,
 } satisfies { [K in keyof ConfigRegistries]: { parse: (v: unknown) => unknown } };
 
 /**

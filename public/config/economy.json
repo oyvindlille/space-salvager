@@ -5,6 +5,7 @@
     "creditsBase": 10,
     "creditsPerSecondSurvived": 0.5,
     "creditsPerKill": 1,
-    "creditsPerWaveCleared": 25
+    "creditsPerWaveCleared": 25,
+    "creditsDifficultyBonusPct": 0.5
   }
 ]

@@ -16,6 +16,13 @@ const CONFIG_FILES: { [K in keyof RawConfigs]: string } = {
   economy: 'economy.json',
   researchNodes: 'research-nodes.json',
   sectors: 'sectors.json',
+  hangarNodes: 'hangar-nodes.json',
+  drones: 'drones.json',
+  weaponUnlocks: 'weapon-unlocks.json',
+  crew: 'crew.json',
+  artifactVault: 'artifact-vault.json',
+  prestige: 'prestige.json',
+  idle: 'idle.json',
 };
 
 export class BootstrapScene extends Phaser.Scene {

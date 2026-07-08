@@ -1,0 +1,11 @@
+[
+  {
+    "id": "default",
+    "version": 1,
+    "offlineCapMs": 28800000,
+    "offlineCapPremiumMs": 86400000,
+    "baseCreditsPerHour": 15,
+    "baseResearchPerHour": 0,
+    "lastRunHeuristicWeight": 0.25
+  }
+]

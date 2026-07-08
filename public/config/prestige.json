@@ -1,0 +1,9 @@
+[
+  {
+    "id": "default",
+    "version": 1,
+    "minSectorToPrestige": 5,
+    "salvageTokensBase": 10,
+    "salvageTokensPerSector": 5
+  }
+]

@@ -1,0 +1,12 @@
+[
+  { "id": "pulse_cannon", "version": 1, "cost": 0, "defaultOwned": true },
+  { "id": "railgun", "version": 1, "cost": 150, "defaultOwned": false },
+  { "id": "laser_beam", "version": 1, "cost": 200, "defaultOwned": false },
+  { "id": "tesla_coil", "version": 1, "cost": 250, "defaultOwned": false },
+  { "id": "drone", "version": 1, "cost": 300, "defaultOwned": false },
+  { "id": "missiles", "version": 1, "cost": 300, "defaultOwned": false },
+  { "id": "flamethrower", "version": 1, "cost": 250, "defaultOwned": false },
+  { "id": "gravity_orb", "version": 1, "cost": 350, "defaultOwned": false },
+  { "id": "orbital_laser", "version": 1, "cost": 400, "defaultOwned": false },
+  { "id": "nano_swarm", "version": 1, "cost": 400, "defaultOwned": false }
+]

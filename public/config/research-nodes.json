@@ -9,6 +9,24 @@
     "effect": { "stat": "criticalDamage", "modifierType": "percent", "amount": 0.05 }
   },
   {
+    "id": "research_damage_2",
+    "version": 1,
+    "branch": "damage",
+    "name": "Overcharged Cells",
+    "cost": 150,
+    "prerequisiteIds": ["research_damage_1"],
+    "effect": { "stat": "criticalDamage", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_damage_3",
+    "version": 1,
+    "branch": "damage",
+    "name": "Antimatter Warheads",
+    "cost": 400,
+    "prerequisiteIds": ["research_damage_2"],
+    "effect": { "stat": "criticalDamage", "modifierType": "percent", "amount": 0.2 }
+  },
+  {
     "id": "research_defense_1",
     "version": 1,
     "branch": "defense",
@@ -16,6 +34,24 @@
     "cost": 50,
     "prerequisiteIds": [],
     "effect": { "stat": "armor", "modifierType": "flat", "amount": 5 }
+  },
+  {
+    "id": "research_defense_2",
+    "version": 1,
+    "branch": "defense",
+    "name": "Reactive Armor",
+    "cost": 150,
+    "prerequisiteIds": ["research_defense_1"],
+    "effect": { "stat": "armor", "modifierType": "flat", "amount": 10 }
+  },
+  {
+    "id": "research_defense_3",
+    "version": 1,
+    "branch": "defense",
+    "name": "Deflector Grid",
+    "cost": 400,
+    "prerequisiteIds": ["research_defense_2"],
+    "effect": { "stat": "shield", "modifierType": "flat", "amount": 30 }
   },
   {
     "id": "research_economy_1",
@@ -27,6 +63,24 @@
     "effect": { "stat": "creditGain", "modifierType": "percent", "amount": 0.05 }
   },
   {
+    "id": "research_economy_2",
+    "version": 1,
+    "branch": "economy",
+    "name": "Trade Contracts",
+    "cost": 150,
+    "prerequisiteIds": ["research_economy_1"],
+    "effect": { "stat": "creditGain", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_economy_3",
+    "version": 1,
+    "branch": "economy",
+    "name": "Black Market Ties",
+    "cost": 400,
+    "prerequisiteIds": ["research_economy_2"],
+    "effect": { "stat": "creditGain", "modifierType": "percent", "amount": 0.2 }
+  },
+  {
     "id": "research_utility_1",
     "version": 1,
     "branch": "utility",
@@ -34,6 +88,24 @@
     "cost": 50,
     "prerequisiteIds": [],
     "effect": { "stat": "pickupRadius", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_utility_2",
+    "version": 1,
+    "branch": "utility",
+    "name": "Extended Sensors",
+    "cost": 150,
+    "prerequisiteIds": ["research_utility_1"],
+    "effect": { "stat": "pickupRadius", "modifierType": "percent", "amount": 0.2 }
+  },
+  {
+    "id": "research_utility_3",
+    "version": 1,
+    "branch": "utility",
+    "name": "Salvage Drones",
+    "cost": 400,
+    "prerequisiteIds": ["research_utility_2"],
+    "effect": { "stat": "pickupRadius", "modifierType": "percent", "amount": 0.3 }
   },
   {
     "id": "research_luck_1",
@@ -45,6 +117,24 @@
     "effect": { "stat": "luck", "modifierType": "flat", "amount": 1 }
   },
   {
+    "id": "research_luck_2",
+    "version": 1,
+    "branch": "luck",
+    "name": "Four-Leaf Circuit",
+    "cost": 150,
+    "prerequisiteIds": ["research_luck_1"],
+    "effect": { "stat": "luck", "modifierType": "flat", "amount": 2 }
+  },
+  {
+    "id": "research_luck_3",
+    "version": 1,
+    "branch": "luck",
+    "name": "Fortune's Favor",
+    "cost": 400,
+    "prerequisiteIds": ["research_luck_2"],
+    "effect": { "stat": "luck", "modifierType": "flat", "amount": 4 }
+  },
+  {
     "id": "research_xp_1",
     "version": 1,
     "branch": "xp",
@@ -52,6 +142,24 @@
     "cost": 50,
     "prerequisiteIds": [],
     "effect": { "stat": "xpGain", "modifierType": "percent", "amount": 0.05 }
+  },
+  {
+    "id": "research_xp_2",
+    "version": 1,
+    "branch": "xp",
+    "name": "Neural Uplink",
+    "cost": 150,
+    "prerequisiteIds": ["research_xp_1"],
+    "effect": { "stat": "xpGain", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_xp_3",
+    "version": 1,
+    "branch": "xp",
+    "name": "Collective Memory",
+    "cost": 400,
+    "prerequisiteIds": ["research_xp_2"],
+    "effect": { "stat": "xpGain", "modifierType": "percent", "amount": 0.2 }
   },
   {
     "id": "research_movement_1",
@@ -63,6 +171,24 @@
     "effect": { "stat": "movementSpeed", "modifierType": "percent", "amount": 0.05 }
   },
   {
+    "id": "research_movement_2",
+    "version": 1,
+    "branch": "movement",
+    "name": "Ion Thrusters",
+    "cost": 150,
+    "prerequisiteIds": ["research_movement_1"],
+    "effect": { "stat": "movementSpeed", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_movement_3",
+    "version": 1,
+    "branch": "movement",
+    "name": "Inertial Dampeners",
+    "cost": 400,
+    "prerequisiteIds": ["research_movement_2"],
+    "effect": { "stat": "movementSpeed", "modifierType": "percent", "amount": 0.2 }
+  },
+  {
     "id": "research_critical_1",
     "version": 1,
     "branch": "critical",
@@ -70,6 +196,24 @@
     "cost": 50,
     "prerequisiteIds": [],
     "effect": { "stat": "criticalChance", "modifierType": "percent", "amount": 0.05 }
+  },
+  {
+    "id": "research_critical_2",
+    "version": 1,
+    "branch": "critical",
+    "name": "Predictive Aim",
+    "cost": 150,
+    "prerequisiteIds": ["research_critical_1"],
+    "effect": { "stat": "criticalChance", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_critical_3",
+    "version": 1,
+    "branch": "critical",
+    "name": "Weak Point Analysis",
+    "cost": 400,
+    "prerequisiteIds": ["research_critical_2"],
+    "effect": { "stat": "criticalChance", "modifierType": "percent", "amount": 0.15 }
   },
   {
     "id": "research_drones_1",
@@ -81,6 +225,24 @@
     "effect": { "stat": "fireRate", "modifierType": "percent", "amount": 0.03 }
   },
   {
+    "id": "research_drones_2",
+    "version": 1,
+    "branch": "drones",
+    "name": "Autonomous Targeting",
+    "cost": 200,
+    "prerequisiteIds": ["research_drones_1"],
+    "effect": { "stat": "fireRate", "modifierType": "percent", "amount": 0.06 }
+  },
+  {
+    "id": "research_drones_3",
+    "version": 1,
+    "branch": "drones",
+    "name": "Swarm Coordination",
+    "cost": 500,
+    "prerequisiteIds": ["research_drones_2"],
+    "effect": { "stat": "fireRate", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
     "id": "research_lasers_1",
     "version": 1,
     "branch": "lasers",
@@ -88,6 +250,24 @@
     "cost": 75,
     "prerequisiteIds": [],
     "effect": { "stat": "projectileSpeed", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_lasers_2",
+    "version": 1,
+    "branch": "lasers",
+    "name": "Coherent Beams",
+    "cost": 200,
+    "prerequisiteIds": ["research_lasers_1"],
+    "effect": { "stat": "projectileSpeed", "modifierType": "percent", "amount": 0.15 }
+  },
+  {
+    "id": "research_lasers_3",
+    "version": 1,
+    "branch": "lasers",
+    "name": "Phased Emitters",
+    "cost": 500,
+    "prerequisiteIds": ["research_lasers_2"],
+    "effect": { "stat": "projectileSpeed", "modifierType": "percent", "amount": 0.25 }
   },
   {
     "id": "research_missiles_1",
@@ -99,6 +279,24 @@
     "effect": { "stat": "projectileSize", "modifierType": "percent", "amount": 0.1 }
   },
   {
+    "id": "research_missiles_2",
+    "version": 1,
+    "branch": "missiles",
+    "name": "Cluster Payloads",
+    "cost": 200,
+    "prerequisiteIds": ["research_missiles_1"],
+    "effect": { "stat": "projectileSize", "modifierType": "percent", "amount": 0.15 }
+  },
+  {
+    "id": "research_missiles_3",
+    "version": 1,
+    "branch": "missiles",
+    "name": "Fusion Warheads",
+    "cost": 500,
+    "prerequisiteIds": ["research_missiles_2"],
+    "effect": { "stat": "projectileSize", "modifierType": "percent", "amount": 0.25 }
+  },
+  {
     "id": "research_exploration_1",
     "version": 1,
     "branch": "exploration",
@@ -106,5 +304,23 @@
     "cost": 75,
     "prerequisiteIds": [],
     "effect": { "stat": "salvageMultiplier", "modifierType": "percent", "amount": 0.05 }
+  },
+  {
+    "id": "research_exploration_2",
+    "version": 1,
+    "branch": "exploration",
+    "name": "Deep Scan Arrays",
+    "cost": 200,
+    "prerequisiteIds": ["research_exploration_1"],
+    "effect": { "stat": "salvageMultiplier", "modifierType": "percent", "amount": 0.1 }
+  },
+  {
+    "id": "research_exploration_3",
+    "version": 1,
+    "branch": "exploration",
+    "name": "Charted Frontiers",
+    "cost": 500,
+    "prerequisiteIds": ["research_exploration_2"],
+    "effect": { "stat": "salvageMultiplier", "modifierType": "percent", "amount": 0.2 }
   }
 ]

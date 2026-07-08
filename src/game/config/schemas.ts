@@ -231,8 +231,102 @@ export const economyConfigSchema = z.object({
   creditsPerSecondSurvived: z.number().nonnegative(),
   creditsPerKill: z.number().nonnegative(),
   creditsPerWaveCleared: z.number().nonnegative(),
+  /** Scales the whole payout by `1 + creditsDifficultyBonusPct * (difficultyMultiplier - 1)`, so a
+   * run that died deep into scaled-up difficulty earns more than an equally-long easy one. */
+  creditsDifficultyBonusPct: z.number().nonnegative().default(0.5),
 });
 export type EconomyConfig = z.infer<typeof economyConfigSchema>;
+
+/** Repeatable Hangar node: spend Credits to permanently raise a base stat, `maxLevel` times,
+ * `cost(level) = baseCost * costGrowth ^ level` (see `game/economy/costCurve.ts`). */
+export const hangarNodeConfigSchema = z.object({
+  id: z.string(),
+  version: z.number().int().nonnegative(),
+  name: z.string(),
+  description: z.string(),
+  stat: playerStatKeySchema,
+  modifierType: z.enum(['flat', 'percent']),
+  amountPerLevel: z.number(),
+  baseCost: z.number().positive(),
+  costGrowth: z.number().min(1),
+  maxLevel: z.number().int().positive(),
+});
+export type HangarNodeConfig = z.infer<typeof hangarNodeConfigSchema>;
+
+/** One-time Credits purchase in the Drone Bay: unlocks `weaponId` (a companion-mount `WeaponConfig`,
+ * e.g. `combat_drone`) as an ownable drone the player can bring into a run. */
+export const droneConfigSchema = z.object({
+  id: z.string(),
+  version: z.number().int().nonnegative(),
+  name: z.string(),
+  description: z.string(),
+  weaponId: z.string(),
+  cost: z.number().nonnegative(),
+});
+export type DroneConfig = z.infer<typeof droneConfigSchema>;
+
+/** One-time Credits purchase in the Weapon Lab, keyed by the `WeaponConfig.id` it unlocks.
+ * `defaultOwned` weapons (the starting loadout) don't need to be purchased. */
+export const weaponUnlockConfigSchema = z.object({
+  id: z.string(),
+  version: z.number().int().nonnegative(),
+  cost: z.number().nonnegative(),
+  defaultOwned: z.boolean().default(false),
+});
+export type WeaponUnlockConfig = z.infer<typeof weaponUnlockConfigSchema>;
+
+/** Repeatable Crew hire/promotion: each level adds a flat idle Credits-or-Research-per-hour rate,
+ * consumed by `game/economy/idleRewards.ts`. */
+export const crewConfigSchema = z.object({
+  id: z.string(),
+  version: z.number().int().nonnegative(),
+  name: z.string(),
+  description: z.string(),
+  effect: z.enum(['creditsPerHour', 'researchPerHour']),
+  amountPerLevel: z.number().positive(),
+  baseCost: z.number().positive(),
+  costGrowth: z.number().min(1),
+  maxLevel: z.number().int().positive(),
+});
+export type CrewConfig = z.infer<typeof crewConfigSchema>;
+
+/** Singleton progression curve for the Artifact Vault's equip-capacity cap (spec's "Increase
+ * artifact capacity"): `capacity = baseCapacity + level * capacityPerLevel`. */
+export const artifactVaultConfigSchema = z.object({
+  id: z.string(),
+  version: z.number().int().nonnegative(),
+  baseCapacity: z.number().int().positive(),
+  capacityPerLevel: z.number().int().positive(),
+  baseCost: z.number().positive(),
+  costGrowth: z.number().min(1),
+  maxLevel: z.number().int().nonnegative(),
+});
+export type ArtifactVaultConfig = z.infer<typeof artifactVaultConfigSchema>;
+
+/** Singleton Prestige payout formula: `salvageTokensBase + salvageTokensPerSector * sectorReached`,
+ * only offered once `sectorReached >= minSectorToPrestige`. */
+export const prestigeConfigSchema = z.object({
+  id: z.string(),
+  version: z.number().int().nonnegative(),
+  minSectorToPrestige: z.number().int().positive(),
+  salvageTokensBase: z.number().nonnegative(),
+  salvageTokensPerSector: z.number().nonnegative(),
+});
+export type PrestigeConfig = z.infer<typeof prestigeConfigSchema>;
+
+/** Singleton idle/offline-reward tuning consumed by `game/economy/idleRewards.ts`. */
+export const idleConfigSchema = z.object({
+  id: z.string(),
+  version: z.number().int().nonnegative(),
+  offlineCapMs: z.number().positive(),
+  offlineCapPremiumMs: z.number().positive(),
+  baseCreditsPerHour: z.number().nonnegative(),
+  baseResearchPerHour: z.number().nonnegative(),
+  /** Weight (0-1) applied to a "credits/research per hour if the last run's pace continued
+   * indefinitely" heuristic, added on top of the base + Crew rates. */
+  lastRunHeuristicWeight: z.number().min(0).max(1),
+});
+export type IdleConfig = z.infer<typeof idleConfigSchema>;
 
 export const researchNodeConfigSchema = z.object({
   id: z.string(),
@@ -280,6 +374,13 @@ export const configSchemas = {
   economy: economyConfigSchema,
   researchNode: researchNodeConfigSchema,
   sector: sectorConfigSchema,
+  hangarNode: hangarNodeConfigSchema,
+  drone: droneConfigSchema,
+  weaponUnlock: weaponUnlockConfigSchema,
+  crew: crewConfigSchema,
+  artifactVault: artifactVaultConfigSchema,
+  prestige: prestigeConfigSchema,
+  idle: idleConfigSchema,
 } as const;
 
 export type ConfigDomain = keyof typeof configSchemas;

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "crew_quartermaster",
+    "version": 1,
+    "name": "Quartermaster",
+    "description": "Generates idle Credits while you're away.",
+    "effect": "creditsPerHour",
+    "amountPerLevel": 20,
+    "baseCost": 100,
+    "costGrowth": 1.5,
+    "maxLevel": 20
+  },
+  {
+    "id": "crew_analyst",
+    "version": 1,
+    "name": "Research Analyst",
+    "description": "Generates idle Research while you're away.",
+    "effect": "researchPerHour",
+    "amountPerLevel": 5,
+    "baseCost": 150,
+    "costGrowth": 1.5,
+    "maxLevel": 20
+  }
+]

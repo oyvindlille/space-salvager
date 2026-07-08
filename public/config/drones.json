@@ -1,0 +1,18 @@
+[
+  {
+    "id": "escort_drone",
+    "version": 1,
+    "name": "Escort Drone",
+    "description": "Permanently start every run with a companion combat drone.",
+    "weaponId": "combat_drone",
+    "cost": 250
+  },
+  {
+    "id": "gun_drone",
+    "version": 1,
+    "name": "Gun Drone Squadron",
+    "description": "Permanently start every run with an orbiting gun-drone squadron.",
+    "weaponId": "drone",
+    "cost": 700
+  }
+]

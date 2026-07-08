@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Bumped whenever any record shape below changes; drives `save/migrations`. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Every persisted record carries these so cloud sync (Phase 7) can detect conflicts without a migration. */
 const syncFields = {
@@ -16,6 +16,17 @@ export const playerRecordSchema = z.object({
   salvageTokens: z.number().nonnegative(),
   sectorReached: z.number().int().nonnegative(),
   unlockedSectors: z.array(z.number().int().nonnegative()),
+  /** Wall-clock timestamp of the last time the app was foregrounded/loaded — the idle/offline
+   * reward system (Phase 4) computes `idleElapsed = now - lastSeenAt` from this on boot. */
+  lastSeenAt: z.number(),
+  /** Purchased Hangar node levels, keyed by `HangarNodeConfig.id`. Absent/0 = not purchased. */
+  hangarLevels: z.record(z.string(), z.number().int().nonnegative()),
+  /** Unlocked Research node ids (`ResearchNodeConfig.id`) — presence means unlocked. */
+  researchUnlockedIds: z.array(z.string()),
+  /** Hired/promoted Crew levels, keyed by `CrewConfig.id`. */
+  crewLevels: z.record(z.string(), z.number().int().nonnegative()),
+  /** Artifact Vault capacity-upgrade level (`ArtifactVaultConfig`); capacity = base + level * perLevel. */
+  artifactVaultLevel: z.number().int().nonnegative(),
   ...syncFields,
 });
 export type PlayerRecord = z.infer<typeof playerRecordSchema>;
@@ -62,6 +73,9 @@ export const settingsRecordSchema = z.object({
   reducedFlash: z.boolean(),
   reducedShake: z.boolean(),
   adsRemoved: z.boolean(),
+  /** Stub premium flag (real IAP entitlement lands in Phase 6) — extends the offline-reward cap
+   * from 8h to 24h per `spec.md`'s Idle Mechanics section. */
+  hasPremium: z.boolean(),
   ...syncFields,
 });
 export type SettingsRecord = z.infer<typeof settingsRecordSchema>;
@@ -100,6 +114,11 @@ export function createDefaultPlayerRecord(now: number): PlayerRecord {
     salvageTokens: 0,
     sectorReached: 1,
     unlockedSectors: [1],
+    lastSeenAt: now,
+    hangarLevels: {},
+    researchUnlockedIds: [],
+    crewLevels: {},
+    artifactVaultLevel: 0,
     updatedAt: now,
     localRevision: 0,
   };
@@ -132,6 +151,7 @@ export function createDefaultSettingsRecord(now: number): SettingsRecord {
     reducedFlash: false,
     reducedShake: false,
     adsRemoved: false,
+    hasPremium: false,
     updatedAt: now,
     localRevision: 0,
   };
