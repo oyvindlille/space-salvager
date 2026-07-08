@@ -1,4 +1,5 @@
 import { get } from 'svelte/store';
+import { getAdsService } from '$app/services/adsService';
 import { db } from '$game/save/dexie';
 import { loadGameConfig } from './configService';
 import { playerStore } from '$app/stores/playerStore';
@@ -57,11 +58,24 @@ export async function computeAndGrantIdleRewards(): Promise<IdleRewardResult | n
   return result;
 }
 
-/** Doubles an already-granted idle reward (the "watch ad to double" CTA). Stubbed until Phase 6's
- * ad service exists — callers should disable/no-op this until then, per plan.md's Phase 4 scope. */
-export async function doubleIdleReward(result: IdleRewardResult): Promise<void> {
-  // Intentionally not implemented: no ad service exists yet (Phase 6). See
-  // `OfflineRewardDialog.svelte`'s disabled "Watch Ad to Double" button.
-  void result;
-  await Promise.resolve();
+/** Doubles an already-granted idle reward after a successful rewarded-ad callback. */
+export async function doubleIdleReward(result: IdleRewardResult): Promise<boolean> {
+  const settings = await db.settings.get('settings');
+  const ads = getAdsService();
+  const ctx = {
+    adsRemoved: settings?.adsRemoved ?? false,
+    inGameplay: false,
+    runStartingSoon: false,
+    offlineRewardOpen: true,
+  };
+  if (!ads.canOfferRewarded('double_offline_reward', ctx)) return false;
+
+  const outcome = await ads.showRewarded('double_offline_reward');
+  if (outcome !== 'rewarded') return false;
+
+  await playerStore.update((current) => ({
+    credits: current.credits + result.creditsEarned,
+    research: current.research + result.researchEarned,
+  }));
+  return true;
 }

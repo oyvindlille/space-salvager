@@ -4,7 +4,7 @@ This plan turns `spec.md` into a buildable roadmap. It is organized into sequent
 
 Every actionable item below is a checkbox — check it off (`- [x]`) only once it's actually implemented and verified, not just started. Update this file as work lands so it stays an accurate progress tracker, not just a plan.
 
-**Status at a glance:** Phases 0–4 done. **Phase 5 (full UI/UX shell) complete** — hash router + 5-tab nav, all primary pages, in-run HUD/pause (with in-run Settings overlay)/boss banner, `settingsStore`, achievements in `public/config/achievements.json`, `PurchaseConfirmDialog` (≥200 cr threshold), `PrestigeConfirmDialog`, Base sub-pages on `UpgradeRow`, accordion `ResearchTreeView`, inventory bottom-sheet detail, and `RestorePurchasesResultDialog` (stub service until Phase 6 IAP) all landed. Phases 6–9 not started.
+**Status at a glance:** Phases 0–5 done. **Phase 6 (Ads & Purchases) in progress** — mock `adsService`/`purchaseService`, `adFrequencyGuard` with tests, Remove Ads bypass, and `double_offline_reward` placement wired; remaining rewarded placements + cosmetic skins still open. Phases 7–9 not started.
 
 Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
@@ -175,15 +175,15 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
 ---
 
-## Phase 6 — Ads & Purchases
+## Phase 6 — Ads & Purchases (in progress)
 
 **Goal:** Monetization wired per spec's strict rules, fully gateable/disableable, no gameplay advantage ever gated behind payment.
 
-- [ ] **Ad service abstraction** (`app/services/adsService.ts`): interface `showRewarded(placementId): Promise<'rewarded'|'skipped'|'error'>`, `showInterstitial(): Promise<void>`, backed by Capacitor AdMob plugin in native builds and a no-op/mock in web dev builds (critical for iterating without a device).
-- [ ] **Rewarded placements**: Extra Life (mid-run, requires a pause+resume bridge path that wasn't needed before — design run-pause to support "resurrect at last position with brief invulnerability"), Double Credits (post-run), Legendary Chest (post-run or periodic), Reroll Upgrades (in-run, at the level-up choice dialog), Double Offline Reward (on resume). Each gated by a `canOfferRewarded(placementId)` check enforcing spec's "reward only after successful callback" rule — no optimistic grants.
-- [ ] **Interstitial rules engine**: a small `AdFrequencyGuard` enforcing "max every 15 minutes" and "never during gameplay" and "never immediately before a run" as explicit, testable predicates (timestamp-based), not scattered call-site checks — this is exactly the kind of rule that regresses silently if reimplemented ad hoc at each call site.
-- [ ] **IAP service** (`app/services/purchaseService.ts`): wraps Capacitor's IAP plugin (or a plugin like `cordova-plugin-purchase` equivalent for Capacitor) for Remove Ads, Starter Pack, Credit Packs, Cosmetic Skins, Season Pass. Server-side receipt validation deferred to Supabase Edge Function in Phase 7 (client-only validation is not trustworthy for launch but acceptable to stub for internal testing).
-- [ ] **Remove Ads flag**: a single `settings.adsRemoved` boolean checked by both ad services above and, per spec, auto-grants "all rewarded bonuses" — implement as `if adsRemoved: rewarded ad calls resolve immediately as 'rewarded' without showing a real ad`.
+- [x] **Ad service abstraction** (`app/services/adsService.ts`): interface `showRewarded(placementId): Promise<'rewarded'|'skipped'|'error'>`, `showInterstitial(): Promise<void>`, backed by a mock in web dev builds (`createMockAdsService`) — Capacitor AdMob plugin lands in Phase 8 native packaging.
+- [ ] **Rewarded placements**: Extra Life (mid-run, requires a pause+resume bridge path that wasn't needed before — design run-pause to support "resurrect at last position with brief invulnerability"), Double Credits (post-run), Legendary Chest (post-run or periodic), Reroll Upgrades (in-run, at the level-up choice dialog), Double Offline Reward (on resume). Each gated by a `canOfferRewarded(placementId)` check enforcing spec's "reward only after successful callback" rule — no optimistic grants. _(`double_offline_reward` wired end-to-end via `OfflineRewardDialog` + `idleRewardService#doubleIdleReward`; remaining placements still stubbed in UI.)_
+- [x] **Interstitial rules engine**: `adFrequencyGuard.ts` + `AdFrequencyGuard`-backed `showInterstitial` in the mock ad service — explicit, testable predicates (15-minute cooldown, never during gameplay, never immediately before a run) with unit tests.
+- [x] **IAP service** (`app/services/purchaseService.ts`): mock `PurchaseService` with `purchase`/`restore`/`getLocalizedPrice` stubs — Capacitor billing plugin lands in Phase 8; `restorePurchasesService` now delegates here.
+- [x] **Remove Ads flag**: `configureAdsService(adsRemoved)` wraps the active backend so rewarded calls resolve immediately as `'rewarded'` without showing a real ad; interstitials are suppressed.
 - [ ] **Cosmetic skins**: purely visual — texture/palette swap on ship sprite + optional weapon skin overrides, no stat coupling (enforce via type system: cosmetic config has no stat fields at all).
 
 **Exit criteria:** All rewarded/interstitial flows function against mock ad service in web dev; frequency guard has unit tests covering the 15-minute and gameplay-exclusion rules; IAP purchase flow completes and persists entitlement locally, ready for server validation hookup.

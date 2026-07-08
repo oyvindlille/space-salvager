@@ -1,6 +1,7 @@
 import { metaStore } from '$app/stores/metaStore';
 import { playerStore } from '$app/stores/playerStore';
 import { settingsStore } from '$app/stores/settingsStore';
+import { configureAdsService } from '$app/services/adsService';
 import { db } from '$game/save/dexie';
 import { SaveManager } from '$game/save/saveManager';
 import { get } from 'svelte/store';
@@ -37,6 +38,8 @@ async function persist(): Promise<void> {
  */
 export async function initSaveOrchestrator(): Promise<void> {
   await Promise.all([playerStore.load(), metaStore.load(), settingsStore.load()]);
+  const settings = get(settingsStore);
+  configureAdsService(settings?.adsRemoved ?? false);
 
   saveManager.startAutosave(persist);
   commandBridge.on('pause', () => void saveManager.save(persist));
