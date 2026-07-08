@@ -4,9 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-This repository currently contains only `spec.md` — the technical specification and game design document. No source code, build tooling, or package manifest exists yet. There are no build/lint/test commands to run until the project is scaffolded.
+Phase 0 (scaffolding) is done: this is a working Vite + Svelte 5 + TypeScript + Phaser 3 project. Later phases are tracked in `plan.md` (sequential roadmap with checkboxes — check it for current progress before starting new work) and `docs/ui-plan.md` (UI/menu/navigation detail). Keep `spec.md` as the design source of truth for mechanics, stats, and systems — check it before introducing new ones, and update it if design decisions change.
 
-When scaffolding or implementing against this spec, set up the project according to the technology stack and folder structure below, and keep `spec.md` as the source of truth — check it before introducing new mechanics, stats, or systems, and update it if design decisions change.
+## Commands
+
+```bash
+npm run dev          # Vite dev server
+npm run build         # Production build
+npm run preview       # Preview production build
+npm run typecheck     # svelte-check + tsc
+npm run lint           # eslint + prettier --check
+npm run format          # prettier --write
+npm run test            # vitest run
+npm run test:watch       # vitest watch mode
+```
+
+Path aliases (`vite.config.ts` + `tsconfig.app.json`): `$app/*` → `src/app`, `$game/*` → `src/game`, `$lib/*` → `src/lib`. Use these instead of relative imports across the Svelte/Phaser boundary.
 
 ## Project overview
 
