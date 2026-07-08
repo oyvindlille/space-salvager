@@ -20,6 +20,12 @@
     'exploration',
   ] as const;
 
+  interface Row {
+    node: ResearchNodeConfig;
+    unlocked: boolean;
+    eligible: boolean;
+  }
+
   let nodes: ResearchNodeConfig[] = [];
   let pending: string | null = null;
 
@@ -27,24 +33,23 @@
     nodes = await getResearchNodes();
   });
 
+  // See HangarPage's comment on why this is a single reactive `rows`/`byBranch` computation rather
+  // than template-level helper function calls that read `$playerStore` from closure.
   $: unlockedIds = $playerStore?.researchUnlockedIds ?? [];
   $: research = $playerStore?.research ?? 0;
+  $: rows = nodes.map((node): Row => {
+    const unlocked = unlockedIds.includes(node.id);
+    const eligible = canUnlockNode(node, unlockedIds, research);
+    return { node, unlocked, eligible };
+  });
   $: byBranch = BRANCH_ORDER.map((branch) => ({
     branch,
-    nodes: nodes.filter((n) => n.branch === branch),
-  })).filter((g) => g.nodes.length > 0);
+    rows: rows.filter((r) => r.node.branch === branch),
+  })).filter((g) => g.rows.length > 0);
 
-  function isUnlocked(node: ResearchNodeConfig): boolean {
-    return unlockedIds.includes(node.id);
-  }
-
-  function eligible(node: ResearchNodeConfig): boolean {
-    return canUnlockNode(node, unlockedIds, research);
-  }
-
-  async function buy(node: ResearchNodeConfig): Promise<void> {
-    pending = node.id;
-    await unlock(node);
+  async function buy(row: Row): Promise<void> {
+    pending = row.node.id;
+    await unlock(row.node);
     pending = null;
   }
 </script>
@@ -58,22 +63,22 @@
   {#each byBranch as group (group.branch)}
     <h3 class="branch">{group.branch}</h3>
     <ul class="node-list">
-      {#each group.nodes as node (node.id)}
+      {#each group.rows as row (row.node.id)}
         <li class="node">
           <div class="node-info">
-            <strong>{node.name}</strong>
+            <strong>{row.node.name}</strong>
             <span class="desc"
-              >{node.effect.modifierType === 'percent'
-                ? `+${node.effect.amount * 100}%`
-                : `+${node.effect.amount}`}
-              {node.effect.stat}</span
+              >{row.node.effect.modifierType === 'percent'
+                ? `+${row.node.effect.amount * 100}%`
+                : `+${row.node.effect.amount}`}
+              {row.node.effect.stat}</span
             >
           </div>
-          {#if isUnlocked(node)}
+          {#if row.unlocked}
             <span class="maxed">UNLOCKED</span>
           {:else}
-            <button disabled={!eligible(node) || pending === node.id} on:click={() => buy(node)}>
-              {node.cost} rp
+            <button disabled={!row.eligible || pending === row.node.id} on:click={() => buy(row)}>
+              {row.node.cost} rp
             </button>
           {/if}
         </li>

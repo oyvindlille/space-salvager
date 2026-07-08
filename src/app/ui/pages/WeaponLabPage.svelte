@@ -9,6 +9,13 @@
   } from '$app/services/metaProgressionService';
   import type { WeaponUnlockConfig } from '$game/config/schemas';
 
+  interface Row {
+    unlock: WeaponUnlockConfig;
+    owned: boolean;
+    equipped: boolean;
+    affordable: boolean;
+  }
+
   let unlocks: WeaponUnlockConfig[] = [];
   let pending: string | null = null;
 
@@ -16,26 +23,25 @@
     unlocks = await getWeaponUnlocks();
   });
 
-  $: credits = $playerStore?.credits ?? 0;
-  $: owned = $metaStore?.inventory.ownedWeaponIds ?? [];
-  $: equipped = $metaStore?.inventory.equippedWeaponIds ?? [];
+  // See HangarPage's comment on why this is a single reactive `rows` computation rather than
+  // template-level helper function calls.
+  $: rows = unlocks.map((unlock): Row => {
+    const ownedIds = $metaStore?.inventory.ownedWeaponIds ?? [];
+    const equippedIds = $metaStore?.inventory.equippedWeaponIds ?? [];
+    const credits = $playerStore?.credits ?? 0;
+    const owned = unlock.defaultOwned || ownedIds.includes(unlock.id);
+    const equipped = equippedIds.length > 0 ? equippedIds.includes(unlock.id) : unlock.defaultOwned;
+    return { unlock, owned, equipped, affordable: credits >= unlock.cost };
+  });
 
-  function isOwned(unlock: WeaponUnlockConfig): boolean {
-    return unlock.defaultOwned || owned.includes(unlock.id);
-  }
-
-  function isEquipped(unlock: WeaponUnlockConfig): boolean {
-    return equipped.length > 0 ? equipped.includes(unlock.id) : unlock.defaultOwned;
-  }
-
-  async function buy(unlock: WeaponUnlockConfig): Promise<void> {
-    pending = unlock.id;
-    await purchaseWeapon(unlock);
+  async function buy(row: Row): Promise<void> {
+    pending = row.unlock.id;
+    await purchaseWeapon(row.unlock);
     pending = null;
   }
 
-  async function equip(unlock: WeaponUnlockConfig): Promise<void> {
-    await equipWeapon(unlock.id);
+  async function equip(row: Row): Promise<void> {
+    await equipWeapon(row.unlock.id);
   }
 </script>
 
@@ -43,23 +49,20 @@
   <h2>Weapon Lab</h2>
   <p class="hint">Unlock new weapons with Credits, then equip one as your run's starting weapon.</p>
   <ul class="node-list">
-    {#each unlocks as unlock (unlock.id)}
+    {#each rows as row (row.unlock.id)}
       <li class="node">
         <div class="node-info">
-          <strong>{unlock.id}</strong>
-          {#if isEquipped(unlock)}
+          <strong>{row.unlock.id}</strong>
+          {#if row.equipped}
             <span class="desc equipped">Equipped</span>
           {/if}
         </div>
-        {#if !isOwned(unlock)}
-          <button
-            disabled={credits < unlock.cost || pending === unlock.id}
-            on:click={() => buy(unlock)}
-          >
-            {unlock.cost} cr
+        {#if !row.owned}
+          <button disabled={!row.affordable || pending === row.unlock.id} on:click={() => buy(row)}>
+            {row.unlock.cost} cr
           </button>
-        {:else if !isEquipped(unlock)}
-          <button on:click={() => equip(unlock)}>Equip</button>
+        {:else if !row.equipped}
+          <button on:click={() => equip(row)}>Equip</button>
         {:else}
           <span class="maxed">EQUIPPED</span>
         {/if}

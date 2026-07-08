@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { playerStore } from '$app/stores/playerStore';
-  import { getPrestigeConfig, canPlayerPrestige, prestige } from '$app/services/prestigeService';
-  import { calculateSalvageTokens } from '$game/economy/prestigeFormula';
+  import { getPrestigeConfig, prestige } from '$app/services/prestigeService';
+  import { canPrestige, calculateSalvageTokens } from '$game/economy/prestigeFormula';
   import type { PrestigeConfig } from '$game/config/schemas';
 
   let config: PrestigeConfig | null = null;
@@ -13,8 +13,12 @@
     config = await getPrestigeConfig();
   });
 
+  // Inlined against the pure `canPrestige`/`calculateSalvageTokens` (rather than the service's
+  // snapshot-based `canPlayerPrestige`, which reads `get(playerStore)` once and wouldn't react to
+  // later changes) so this recomputes whenever `$playerStore.sectorReached` changes — see
+  // HangarPage's comment for why plain-function template helpers over store state don't react.
   $: sectorReached = $playerStore?.sectorReached ?? 1;
-  $: eligible = config ? canPlayerPrestige(config) : false;
+  $: eligible = config ? canPrestige(config, sectorReached) : false;
   $: preview = config ? calculateSalvageTokens(config, sectorReached) : 0;
 
   async function doPrestige(): Promise<void> {

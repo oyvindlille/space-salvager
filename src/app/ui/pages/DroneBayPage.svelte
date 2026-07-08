@@ -5,6 +5,12 @@
   import { getDrones, purchaseDrone } from '$app/services/metaProgressionService';
   import type { DroneConfig } from '$game/config/schemas';
 
+  interface Row {
+    drone: DroneConfig;
+    owned: boolean;
+    affordable: boolean;
+  }
+
   let drones: DroneConfig[] = [];
   let pending: string | null = null;
 
@@ -12,12 +18,17 @@
     drones = await getDrones();
   });
 
-  $: credits = $playerStore?.credits ?? 0;
-  $: owned = $metaStore?.inventory.ownedDroneIds ?? [];
+  // See HangarPage's comment on why this is a single reactive `rows` computation rather than
+  // template-level helper function calls.
+  $: rows = drones.map((drone): Row => {
+    const owned = $metaStore?.inventory.ownedDroneIds.includes(drone.id) ?? false;
+    const credits = $playerStore?.credits ?? 0;
+    return { drone, owned, affordable: credits >= drone.cost };
+  });
 
-  async function buy(drone: DroneConfig): Promise<void> {
-    pending = drone.id;
-    await purchaseDrone(drone);
+  async function buy(row: Row): Promise<void> {
+    pending = row.drone.id;
+    await purchaseDrone(row.drone);
     pending = null;
   }
 </script>
@@ -28,20 +39,17 @@
     Unlock support drones — owned drones start mounted on every future run as permanent companions.
   </p>
   <ul class="node-list">
-    {#each drones as drone (drone.id)}
+    {#each rows as row (row.drone.id)}
       <li class="node">
         <div class="node-info">
-          <strong>{drone.name}</strong>
-          <span class="desc">{drone.description}</span>
+          <strong>{row.drone.name}</strong>
+          <span class="desc">{row.drone.description}</span>
         </div>
-        {#if owned.includes(drone.id)}
+        {#if row.owned}
           <span class="maxed">OWNED</span>
         {:else}
-          <button
-            disabled={credits < drone.cost || pending === drone.id}
-            on:click={() => buy(drone)}
-          >
-            {drone.cost} cr
+          <button disabled={!row.affordable || pending === row.drone.id} on:click={() => buy(row)}>
+            {row.drone.cost} cr
           </button>
         {/if}
       </li>

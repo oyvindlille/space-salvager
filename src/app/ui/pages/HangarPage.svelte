@@ -5,6 +5,14 @@
   import { costForLevel, canAffordNextLevel } from '$game/economy/costCurve';
   import type { HangarNodeConfig } from '$game/config/schemas';
 
+  interface Row {
+    node: HangarNodeConfig;
+    level: number;
+    cost: number | null;
+    affordable: boolean;
+    amountLabel: string;
+  }
+
   let nodes: HangarNodeConfig[] = [];
   let pending: string | null = null;
 
@@ -12,31 +20,35 @@
     nodes = await getHangarNodes();
   });
 
-  $: credits = $playerStore?.credits ?? 0;
-  $: levels = Object.fromEntries(
-    nodes.map((n) => [n.id, $playerStore?.hangarLevels[n.id] ?? 0]),
-  ) as Record<string, number>;
-
-  function cost(node: HangarNodeConfig): number | null {
-    const level = levels[node.id] ?? 0;
-    return level >= node.maxLevel ? null : costForLevel(node.baseCost, node.costGrowth, level);
-  }
-
-  function affordable(node: HangarNodeConfig): boolean {
-    const level = levels[node.id] ?? 0;
-    return canAffordNextLevel(level, node.maxLevel, node.baseCost, node.costGrowth, credits);
-  }
-
-  async function buy(node: HangarNodeConfig): Promise<void> {
-    pending = node.id;
-    await purchaseHangarLevel(node);
-    pending = null;
-  }
-
   function formatAmount(node: HangarNodeConfig): string {
     const pct = node.modifierType === 'percent';
     const amount = node.amountPerLevel * (pct ? 100 : 1);
     return `${amount > 0 ? '+' : ''}${amount}${pct ? '%' : ''} ${node.stat}`;
+  }
+
+  // Recomputed as a single reactive block (rather than plain helper functions read from the
+  // template) so Svelte actually re-renders rows when $playerStore changes — a function call like
+  // `cost(node)` in a template doesn't register `$playerStore`/`credits` as a dependency unless the
+  // identifier itself appears in the markup expression; baking everything into `rows` here does.
+  $: rows = nodes.map((node): Row => {
+    const level = $playerStore?.hangarLevels[node.id] ?? 0;
+    const credits = $playerStore?.credits ?? 0;
+    const cost =
+      level >= node.maxLevel ? null : costForLevel(node.baseCost, node.costGrowth, level);
+    const affordable = canAffordNextLevel(
+      level,
+      node.maxLevel,
+      node.baseCost,
+      node.costGrowth,
+      credits,
+    );
+    return { node, level, cost, affordable, amountLabel: formatAmount(node) };
+  });
+
+  async function buy(row: Row): Promise<void> {
+    pending = row.node.id;
+    await purchaseHangarLevel(row.node);
+    pending = null;
   }
 </script>
 
@@ -44,20 +56,18 @@
   <h2>Hangar</h2>
   <p class="hint">Spend Credits to permanently raise ship stats. Applies to every future run.</p>
   <ul class="node-list">
-    {#each nodes as node (node.id)}
+    {#each rows as row (row.node.id)}
       <li class="node">
         <div class="node-info">
-          <strong>{node.name}</strong>
-          <span class="desc">{node.description}</span>
-          <span class="level"
-            >Level {levels[node.id] ?? 0} / {node.maxLevel} ({formatAmount(node)}/lvl)</span
-          >
+          <strong>{row.node.name}</strong>
+          <span class="desc">{row.node.description}</span>
+          <span class="level">Level {row.level} / {row.node.maxLevel} ({row.amountLabel}/lvl)</span>
         </div>
-        {#if cost(node) === null}
+        {#if row.cost === null}
           <span class="maxed">MAX</span>
         {:else}
-          <button disabled={!affordable(node) || pending === node.id} on:click={() => buy(node)}>
-            {cost(node)} cr
+          <button disabled={!row.affordable || pending === row.node.id} on:click={() => buy(row)}>
+            {row.cost} cr
           </button>
         {/if}
       </li>

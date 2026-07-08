@@ -13,6 +13,12 @@
   import { costForLevel, canAffordNextLevel } from '$game/economy/costCurve';
   import type { ArtifactConfig, ArtifactVaultConfig } from '$game/config/schemas';
 
+  interface Row {
+    artifact: ArtifactConfig;
+    owned: boolean;
+    equipped: boolean;
+  }
+
   let vaultConfig: ArtifactVaultConfig | null = null;
   let artifacts: ArtifactConfig[] = [];
   let pendingVault = false;
@@ -24,11 +30,10 @@
     artifacts = registries.artifacts.all();
   });
 
-  $: credits = $playerStore?.credits ?? 0;
+  // See HangarPage's comment on why vault stats and per-artifact rows are computed as single
+  // reactive blocks rather than template-level helper function calls.
   $: vaultLevel = $playerStore?.artifactVaultLevel ?? 0;
   $: capacity = vaultConfig ? artifactCapacityForLevel(vaultConfig, vaultLevel) : 0;
-  $: owned = $metaStore?.ownedArtifactIds ?? [];
-  $: equipped = $metaStore?.inventory.equippedArtifactIds ?? [];
   $: vaultCost =
     vaultConfig && vaultLevel < vaultConfig.maxLevel
       ? costForLevel(vaultConfig.baseCost, vaultConfig.costGrowth, vaultLevel)
@@ -39,9 +44,15 @@
         vaultConfig.maxLevel,
         vaultConfig.baseCost,
         vaultConfig.costGrowth,
-        credits,
+        $playerStore?.credits ?? 0,
       )
     : false;
+  $: equippedIds = $metaStore?.inventory.equippedArtifactIds ?? [];
+  $: rows = artifacts.map((artifact): Row => {
+    const owned = $metaStore?.ownedArtifactIds.includes(artifact.id) ?? false;
+    const equipped = equippedIds.includes(artifact.id);
+    return { artifact, owned, equipped };
+  });
 
   async function upgradeVault(): Promise<void> {
     if (!vaultConfig) return;
@@ -50,12 +61,12 @@
     pendingVault = false;
   }
 
-  async function toggleEquip(artifact: ArtifactConfig): Promise<void> {
-    pendingArtifact = artifact.id;
-    if (equipped.includes(artifact.id)) {
-      await unequipArtifact(artifact.id);
+  async function toggleEquip(row: Row): Promise<void> {
+    pendingArtifact = row.artifact.id;
+    if (row.equipped) {
+      await unequipArtifact(row.artifact.id);
     } else {
-      await equipArtifact(artifact.id, capacity);
+      await equipArtifact(row.artifact.id, capacity);
     }
     pendingArtifact = null;
   }
@@ -82,21 +93,21 @@
     {/if}
   </div>
   <ul class="node-list">
-    {#each artifacts as artifact (artifact.id)}
+    {#each rows as row (row.artifact.id)}
       <li class="node">
         <div class="node-info">
-          <strong>{artifact.name}</strong>
-          <span class="desc">{artifact.description}</span>
+          <strong>{row.artifact.name}</strong>
+          <span class="desc">{row.artifact.description}</span>
         </div>
-        {#if !owned.includes(artifact.id)}
+        {#if !row.owned}
           <span class="maxed">NOT OWNED</span>
         {:else}
           <button
-            disabled={pendingArtifact === artifact.id ||
-              (!equipped.includes(artifact.id) && equipped.length >= capacity)}
-            on:click={() => toggleEquip(artifact)}
+            disabled={pendingArtifact === row.artifact.id ||
+              (!row.equipped && equippedIds.length >= capacity)}
+            on:click={() => toggleEquip(row)}
           >
-            {equipped.includes(artifact.id) ? 'Unequip' : 'Equip'}
+            {row.equipped ? 'Unequip' : 'Equip'}
           </button>
         {/if}
       </li>

@@ -5,6 +5,13 @@
   import { costForLevel, canAffordNextLevel } from '$game/economy/costCurve';
   import type { CrewConfig } from '$game/config/schemas';
 
+  interface Row {
+    crew: CrewConfig;
+    level: number;
+    cost: number | null;
+    affordable: boolean;
+  }
+
   let crewNodes: CrewConfig[] = [];
   let pending: string | null = null;
 
@@ -12,24 +19,26 @@
     crewNodes = await getCrewNodes();
   });
 
-  $: credits = $playerStore?.credits ?? 0;
-  $: levels = Object.fromEntries(
-    crewNodes.map((c) => [c.id, $playerStore?.crewLevels[c.id] ?? 0]),
-  ) as Record<string, number>;
+  // See HangarPage's comment: bake per-row state into a single reactive `rows` array rather than
+  // reading `$playerStore` inside plain template helper functions, which Svelte won't re-run.
+  $: rows = crewNodes.map((crew): Row => {
+    const level = $playerStore?.crewLevels[crew.id] ?? 0;
+    const credits = $playerStore?.credits ?? 0;
+    const cost =
+      level >= crew.maxLevel ? null : costForLevel(crew.baseCost, crew.costGrowth, level);
+    const affordable = canAffordNextLevel(
+      level,
+      crew.maxLevel,
+      crew.baseCost,
+      crew.costGrowth,
+      credits,
+    );
+    return { crew, level, cost, affordable };
+  });
 
-  function cost(crew: CrewConfig): number | null {
-    const level = levels[crew.id] ?? 0;
-    return level >= crew.maxLevel ? null : costForLevel(crew.baseCost, crew.costGrowth, level);
-  }
-
-  function affordable(crew: CrewConfig): boolean {
-    const level = levels[crew.id] ?? 0;
-    return canAffordNextLevel(level, crew.maxLevel, crew.baseCost, crew.costGrowth, credits);
-  }
-
-  async function hire(crew: CrewConfig): Promise<void> {
-    pending = crew.id;
-    await purchaseCrewLevel(crew);
+  async function hire(row: Row): Promise<void> {
+    pending = row.crew.id;
+    await purchaseCrewLevel(row.crew);
     pending = null;
   }
 </script>
@@ -41,21 +50,21 @@
     offline cap (8h, 24h with Premium). See the Offline Reward dialog on your next return.
   </p>
   <ul class="node-list">
-    {#each crewNodes as crew (crew.id)}
+    {#each rows as row (row.crew.id)}
       <li class="node">
         <div class="node-info">
-          <strong>{crew.name}</strong>
-          <span class="desc">{crew.description}</span>
+          <strong>{row.crew.name}</strong>
+          <span class="desc">{row.crew.description}</span>
           <span class="level">
-            Level {levels[crew.id] ?? 0} / {crew.maxLevel} (+{crew.amountPerLevel}
-            {crew.effect === 'creditsPerHour' ? 'credits/hr' : 'research/hr'} per level)
+            Level {row.level} / {row.crew.maxLevel} (+{row.crew.amountPerLevel}
+            {row.crew.effect === 'creditsPerHour' ? 'credits/hr' : 'research/hr'} per level)
           </span>
         </div>
-        {#if cost(crew) === null}
+        {#if row.cost === null}
           <span class="maxed">MAX</span>
         {:else}
-          <button disabled={!affordable(crew) || pending === crew.id} on:click={() => hire(crew)}>
-            {cost(crew)} cr
+          <button disabled={!row.affordable || pending === row.crew.id} on:click={() => hire(row)}>
+            {row.cost} cr
           </button>
         {/if}
       </li>
