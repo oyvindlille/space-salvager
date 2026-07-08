@@ -22,6 +22,10 @@ export class ComponentRegistry<T> {
     this.components.delete(entityId);
   }
 
+  clear(): void {
+    this.components.clear();
+  }
+
   entries(): IterableIterator<[string, T]> {
     return this.components.entries();
   }

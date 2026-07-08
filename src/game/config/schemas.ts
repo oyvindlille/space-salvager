@@ -15,6 +15,7 @@ const statModifierSchema = z.object({
 /** A non-stat effect (e.g. "projectiles bounce", "gain drone") resolved by name in Phase 3 systems. */
 const specialEffectSchema = z.object({
   effectId: z.string(),
+  amount: z.number().optional(),
 });
 
 const effectSchema = z.union([
@@ -22,15 +23,86 @@ const effectSchema = z.union([
   z.object({ kind: z.literal('special') }).merge(specialEffectSchema),
 ]);
 
-export const weaponConfigSchema = z.object({
+/** Behavior dispatch key — one `WeaponBehavior` implementation per type, shared across all weapons of that type. */
+export const WEAPON_TYPES = [
+  'projectile',
+  'beam',
+  'chain',
+  'drone',
+  'missile',
+  'flamethrower',
+  'gravity',
+  'orbital',
+  'swarm',
+] as const;
+export type WeaponType = (typeof WEAPON_TYPES)[number];
+
+const weaponBaseSchema = z.object({
   id: z.string(),
   version: z.number().int().nonnegative(),
   name: z.string(),
   damage: z.number().positive(),
   cooldownMs: z.number().positive(),
-  projectileSpeed: z.number().positive(),
-  projectileCount: z.number().int().positive(),
 });
+
+export const weaponConfigSchema = z.discriminatedUnion('type', [
+  weaponBaseSchema.extend({
+    type: z.literal('projectile'),
+    projectileSpeed: z.number().positive(),
+    projectileCount: z.number().int().positive(),
+    pierceCount: z.number().int().nonnegative().default(0),
+  }),
+  weaponBaseSchema.extend({
+    type: z.literal('beam'),
+    rangePx: z.number().positive(),
+    beamWidthPx: z.number().positive(),
+  }),
+  weaponBaseSchema.extend({
+    type: z.literal('chain'),
+    rangePx: z.number().positive(),
+    chainCount: z.number().int().positive(),
+    chainRangePx: z.number().positive(),
+    damageFalloffPct: z.number().min(0).max(1),
+  }),
+  weaponBaseSchema.extend({
+    type: z.literal('drone'),
+    droneCount: z.number().int().positive(),
+    orbitRadiusPx: z.number().positive(),
+    orbitSpeedRadPerSec: z.number(),
+    projectileSpeed: z.number().positive(),
+  }),
+  weaponBaseSchema.extend({
+    type: z.literal('missile'),
+    projectileSpeed: z.number().positive(),
+    turnRateRadPerSec: z.number().positive(),
+    splashRadiusPx: z.number().nonnegative(),
+  }),
+  weaponBaseSchema.extend({
+    type: z.literal('flamethrower'),
+    coneRangePx: z.number().positive(),
+    coneAngleDeg: z.number().positive(),
+    burnDamagePerTick: z.number().nonnegative(),
+    burnTickMs: z.number().positive(),
+    burnDurationMs: z.number().positive(),
+  }),
+  weaponBaseSchema.extend({
+    type: z.literal('gravity'),
+    radiusPx: z.number().positive(),
+    pullStrength: z.number().nonnegative(),
+  }),
+  weaponBaseSchema.extend({
+    type: z.literal('orbital'),
+    orbitRadiusPx: z.number().positive(),
+    orbitSpeedRadPerSec: z.number(),
+    beamWidthPx: z.number().positive(),
+  }),
+  weaponBaseSchema.extend({
+    type: z.literal('swarm'),
+    droneCount: z.number().int().positive(),
+    orbitRadiusPx: z.number().positive(),
+    orbitSpeedRadPerSec: z.number(),
+  }),
+]);
 export type WeaponConfig = z.infer<typeof weaponConfigSchema>;
 
 export const enemyConfigSchema = z.object({

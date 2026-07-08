@@ -23,6 +23,14 @@ describe('ComponentRegistry', () => {
     expect(registry.has('e1')).toBe(false);
   });
 
+  it('clears all components', () => {
+    const registry = new ComponentRegistry<{ value: number }>();
+    registry.set('a', { value: 1 });
+    registry.set('b', { value: 2 });
+    registry.clear();
+    expect(Array.from(registry.entries())).toEqual([]);
+  });
+
   it('iterates all entries', () => {
     const registry = new ComponentRegistry<{ value: number }>();
     registry.set('a', { value: 1 });

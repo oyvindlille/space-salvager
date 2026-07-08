@@ -1,20 +1,126 @@
 [
   {
     "id": "pulse_cannon",
-    "version": 1,
+    "version": 2,
     "name": "Pulse Cannon",
+    "type": "projectile",
     "damage": 8,
     "cooldownMs": 500,
     "projectileSpeed": 480,
-    "projectileCount": 1
+    "projectileCount": 1,
+    "pierceCount": 0
+  },
+  {
+    "id": "railgun",
+    "version": 1,
+    "name": "Railgun",
+    "type": "projectile",
+    "damage": 22,
+    "cooldownMs": 900,
+    "projectileSpeed": 760,
+    "projectileCount": 1,
+    "pierceCount": 3
   },
   {
     "id": "laser_beam",
-    "version": 1,
+    "version": 2,
     "name": "Laser Beam",
+    "type": "beam",
     "damage": 3,
     "cooldownMs": 100,
-    "projectileSpeed": 900,
-    "projectileCount": 1
+    "rangePx": 260,
+    "beamWidthPx": 10
+  },
+  {
+    "id": "tesla_coil",
+    "version": 1,
+    "name": "Tesla Coil",
+    "type": "chain",
+    "damage": 6,
+    "cooldownMs": 700,
+    "rangePx": 220,
+    "chainCount": 4,
+    "chainRangePx": 140,
+    "damageFalloffPct": 0.25
+  },
+  {
+    "id": "drone",
+    "version": 1,
+    "name": "Drone",
+    "type": "drone",
+    "damage": 5,
+    "cooldownMs": 800,
+    "droneCount": 2,
+    "orbitRadiusPx": 70,
+    "orbitSpeedRadPerSec": 1.2,
+    "projectileSpeed": 380
+  },
+  {
+    "id": "missiles",
+    "version": 1,
+    "name": "Missiles",
+    "type": "missile",
+    "damage": 20,
+    "cooldownMs": 1400,
+    "projectileSpeed": 260,
+    "turnRateRadPerSec": 3.5,
+    "splashRadiusPx": 60
+  },
+  {
+    "id": "flamethrower",
+    "version": 1,
+    "name": "Flamethrower",
+    "type": "flamethrower",
+    "damage": 4,
+    "cooldownMs": 250,
+    "coneRangePx": 160,
+    "coneAngleDeg": 50,
+    "burnDamagePerTick": 2,
+    "burnTickMs": 400,
+    "burnDurationMs": 2000
+  },
+  {
+    "id": "gravity_orb",
+    "version": 1,
+    "name": "Gravity Orb",
+    "type": "gravity",
+    "damage": 6,
+    "cooldownMs": 600,
+    "radiusPx": 150,
+    "pullStrength": 12
+  },
+  {
+    "id": "orbital_laser",
+    "version": 1,
+    "name": "Orbital Laser",
+    "type": "orbital",
+    "damage": 5,
+    "cooldownMs": 300,
+    "orbitRadiusPx": 90,
+    "orbitSpeedRadPerSec": 2.0,
+    "beamWidthPx": 12
+  },
+  {
+    "id": "nano_swarm",
+    "version": 1,
+    "name": "Nano Swarm",
+    "type": "swarm",
+    "damage": 2,
+    "cooldownMs": 350,
+    "droneCount": 5,
+    "orbitRadiusPx": 55,
+    "orbitSpeedRadPerSec": 3.0
+  },
+  {
+    "id": "combat_drone",
+    "version": 1,
+    "name": "Combat Drone",
+    "type": "drone",
+    "damage": 4,
+    "cooldownMs": 900,
+    "droneCount": 1,
+    "orbitRadiusPx": 45,
+    "orbitSpeedRadPerSec": 1.8,
+    "projectileSpeed": 320
   }
 ]

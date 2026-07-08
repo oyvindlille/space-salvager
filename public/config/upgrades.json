@@ -30,7 +30,7 @@
     "name": "+1 Projectile",
     "description": "Weapons fire one additional projectile.",
     "rarity": "rare",
-    "effects": [{ "kind": "special", "effectId": "extra_projectile" }]
+    "effects": [{ "kind": "special", "effectId": "extra_projectile", "amount": 1 }]
   },
   {
     "id": "projectiles_bounce",
@@ -46,7 +46,7 @@
     "name": "Enemies Explode",
     "description": "Enemies explode on death, damaging nearby enemies.",
     "rarity": "epic",
-    "effects": [{ "kind": "special", "effectId": "explode_on_death" }]
+    "effects": [{ "kind": "special", "effectId": "explode_on_death", "amount": 15 }]
   },
   {
     "id": "gain_shield",
@@ -72,7 +72,7 @@
     "name": "Gain Drone",
     "description": "Summons a combat drone that fights alongside you.",
     "rarity": "epic",
-    "effects": [{ "kind": "special", "effectId": "gain_drone" }]
+    "effects": [{ "kind": "special", "effectId": "gain_drone", "amount": 1 }]
   },
   {
     "id": "double_crit_damage",

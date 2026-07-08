@@ -5,6 +5,11 @@ export interface HealthComponent {
   max: number;
 }
 
+export interface ShieldComponent {
+  current: number;
+  max: number;
+}
+
 export interface MovementComponent {
   velocityX: number;
   velocityY: number;
