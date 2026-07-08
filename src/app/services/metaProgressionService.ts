@@ -28,16 +28,6 @@ export async function getHangarNodes(): Promise<HangarNodeConfig[]> {
   return config.hangarNodes.all();
 }
 
-export function hangarLevel(nodeId: string): number {
-  return get(playerStore)?.hangarLevels[nodeId] ?? 0;
-}
-
-export function hangarNextLevelCost(node: HangarNodeConfig): number | null {
-  const level = hangarLevel(node.id);
-  if (level >= node.maxLevel) return null;
-  return costForLevel(node.baseCost, node.costGrowth, level);
-}
-
 /** Spends Credits to raise a Hangar node one level; returns whether the purchase succeeded. */
 export async function purchaseHangarLevel(node: HangarNodeConfig): Promise<boolean> {
   const player = get(playerStore);
@@ -90,16 +80,6 @@ export async function getCrewNodes(): Promise<CrewConfig[]> {
   return config.crew.all();
 }
 
-export function crewLevel(crewId: string): number {
-  return get(playerStore)?.crewLevels[crewId] ?? 0;
-}
-
-export function crewNextLevelCost(crew: CrewConfig): number | null {
-  const level = crewLevel(crew.id);
-  if (level >= crew.maxLevel) return null;
-  return costForLevel(crew.baseCost, crew.costGrowth, level);
-}
-
 /** Hires/promotes a Crew member one level, spending Credits; returns whether it succeeded. */
 export async function purchaseCrewLevel(crew: CrewConfig): Promise<boolean> {
   const player = get(playerStore);
@@ -142,13 +122,9 @@ export async function getDrones(): Promise<DroneConfig[]> {
   return config.drones.all();
 }
 
-export function isDroneOwned(droneId: string): boolean {
-  return get(metaStore)?.inventory.ownedDroneIds.includes(droneId) ?? false;
-}
-
 /** One-time Credits purchase unlocking a Drone Bay drone; returns whether it succeeded. */
 export async function purchaseDrone(drone: DroneConfig): Promise<boolean> {
-  if (isDroneOwned(drone.id)) return false;
+  if (get(metaStore)?.inventory.ownedDroneIds.includes(drone.id)) return false;
   const spent = await playerStore.spendCredits(drone.cost);
   if (!spent) return false;
   const meta = get(metaStore);
@@ -172,12 +148,6 @@ export async function resolveOwnedDroneWeaponIds(): Promise<string[]> {
 export async function getWeaponUnlocks(): Promise<WeaponUnlockConfig[]> {
   const config = await loadGameConfig();
   return config.weaponUnlocks.all();
-}
-
-export function isWeaponOwned(weaponId: string, unlocks: WeaponUnlockConfig[]): boolean {
-  const unlock = unlocks.find((u) => u.id === weaponId);
-  if (unlock?.defaultOwned) return true;
-  return get(metaStore)?.inventory.ownedWeaponIds.includes(weaponId) ?? false;
 }
 
 /** One-time Credits purchase permanently unlocking a weapon for loadout selection. */
@@ -207,18 +177,10 @@ export async function getArtifactVaultConfig(): Promise<ArtifactVaultConfig> {
   return config.artifactVault.all()[0];
 }
 
-export function artifactVaultLevel(): number {
-  return get(playerStore)?.artifactVaultLevel ?? 0;
-}
-
-export function artifactCapacity(config: ArtifactVaultConfig): number {
-  return config.baseCapacity + config.capacityPerLevel * artifactVaultLevel();
-}
-
-export function artifactVaultNextLevelCost(config: ArtifactVaultConfig): number | null {
-  const level = artifactVaultLevel();
-  if (level >= config.maxLevel) return null;
-  return costForLevel(config.baseCost, config.costGrowth, level);
+/** `capacity = baseCapacity + level * capacityPerLevel` — pure, callable from Svelte templates
+ * reactively keyed off `$playerStore.artifactVaultLevel`. */
+export function artifactCapacityForLevel(config: ArtifactVaultConfig, level: number): number {
+  return config.baseCapacity + config.capacityPerLevel * level;
 }
 
 /** Spends Credits to raise the Artifact Vault's equip-capacity level; returns whether it succeeded. */
