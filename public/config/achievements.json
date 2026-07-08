@@ -1,0 +1,42 @@
+[
+  {
+    "id": "first_sortie",
+    "version": 1,
+    "name": "First Sortie",
+    "description": "Start your first run.",
+    "conditionType": "runs_started",
+    "threshold": 1
+  },
+  {
+    "id": "salvager",
+    "version": 1,
+    "name": "Salvager",
+    "description": "Destroy 50 enemies across all runs.",
+    "conditionType": "total_enemies_killed",
+    "threshold": 50
+  },
+  {
+    "id": "wave_rider",
+    "version": 1,
+    "name": "Wave Rider",
+    "description": "Reach wave 3 in a single run.",
+    "conditionType": "highest_wave",
+    "threshold": 3
+  },
+  {
+    "id": "boss_breaker",
+    "version": 1,
+    "name": "Boss Breaker",
+    "description": "Defeat a sector boss.",
+    "conditionType": "bosses_defeated",
+    "threshold": 1
+  },
+  {
+    "id": "credit_haul",
+    "version": 1,
+    "name": "Credit Haul",
+    "description": "Earn 500 Credits across all runs.",
+    "conditionType": "total_credits_earned",
+    "threshold": 500
+  }
+]

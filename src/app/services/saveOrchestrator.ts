@@ -1,8 +1,9 @@
-import { get } from 'svelte/store';
+import { metaStore } from '$app/stores/metaStore';
+import { playerStore } from '$app/stores/playerStore';
+import { settingsStore } from '$app/stores/settingsStore';
 import { db } from '$game/save/dexie';
 import { SaveManager } from '$game/save/saveManager';
-import { playerStore } from '$app/stores/playerStore';
-import { metaStore } from '$app/stores/metaStore';
+import { get } from 'svelte/store';
 import { commandBridge } from './gameBridge';
 
 const saveManager = new SaveManager();
@@ -35,7 +36,7 @@ async function persist(): Promise<void> {
  * autosave plus explicit triggers on pause, quit-to-menu, and tab/app close, per `spec.md`.
  */
 export async function initSaveOrchestrator(): Promise<void> {
-  await Promise.all([playerStore.load(), metaStore.load()]);
+  await Promise.all([playerStore.load(), metaStore.load(), settingsStore.load()]);
 
   saveManager.startAutosave(persist);
   commandBridge.on('pause', () => void saveManager.save(persist));

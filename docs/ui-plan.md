@@ -26,10 +26,10 @@ Three tiers, each with different rules:
 
 ## 3. Navigation architecture
 
-- [ ] Router: lightweight hash- or memory-based router (`svelte-spa-router` or a ~50-line hand-rolled one — SvelteKit is explicitly not in the stack per spec). Recommend hand-rolled given the route count is small and fixed (not content-driven), avoiding an extra dependency for something this small.
-- [ ] Router lives in `app/services/router.ts` + a `<Router>` root component in `App.svelte`; route table is a flat list (no nesting needed — see route table below), each entry `{ path, component, tab? }`.
-- [ ] Navigation state (current route, tab) is a Svelte store (`app/stores/navigationStore.ts`), not component-local — dialogs and the HUD need to react to "what page are we on" (e.g., don't show the bottom tab bar during a run).
-- [ ] **Back-stack policy**: top-level tabs (Play/Base/Shop/Inventory/Settings) don't stack — switching tabs replaces, doesn't push. Drill-ins (e.g., Hangar → a specific upgrade's detail) push and pop normally. In-run and its dialogs are entirely outside the routed stack (see §4).
+- [x] Router: lightweight hash-based router (`app/services/router.ts`) + `<Router>` in `App.svelte`; flat route table per §3.
+- [x] Router lives in `app/services/router.ts` + a `<Router>` root component in `App.svelte`; route table is a flat list (no nesting needed — see route table below), each entry `{ path, component, tab? }`.
+- [x] Navigation state (current route, tab) is a Svelte store (`app/stores/navigationStore.ts`), not component-local — dialogs and the HUD need to react to "what page are we on" (e.g., don't show the bottom tab bar during a run).
+- [x] **Back-stack policy**: top-level tabs (Play/Base/Shop/Inventory/Settings) don't stack — switching tabs replaces, doesn't push. Drill-ins (e.g., Hangar → a specific upgrade's detail) push and pop normally. In-run and its dialogs are entirely outside the routed stack (see §4).
 
 ### Route table
 
@@ -48,9 +48,9 @@ Three tiers, each with different rules:
 
 **Bottom tab bar** (5 tabs, visible on all routed pages except `/loadout`, `RunPage`, `RunSummaryPage`): **Play · Base · Shop · Inventory · Settings**. Achievements/Statistics are intentionally not tabs — they're read-mostly and would dilute the five-tab bar's thumb real estate; surface a notification dot on Settings or Base when a new achievement unlocks instead.
 
-- [ ] Build `TabBar.svelte` with the 5 entries above, active-state styling, safe-area-aware bottom padding (`env(safe-area-inset-bottom)`).
-- [ ] Build the router + route table + `navigationStore`.
-- [ ] Wire `RunPage`/`RunSummaryPage` as bridge-driven state, not router-driven (see §4).
+- [x] Build `TabBar.svelte` with the 5 entries above, active-state styling, safe-area-aware bottom padding (`env(safe-area-inset-bottom)`).
+- [x] Build the router + route table + `navigationStore`.
+- [x] Wire `RunPage`/`RunSummaryPage` as bridge-driven state, not router-driven (see §4).
 
 ## 4. In-run flow (non-routed)
 
@@ -66,15 +66,15 @@ Main Menu (Play) → Loadout → [start-run command] → RunPage (Phaser + HUD)
                                     run-ended event ──────┴──→ RunSummaryPage → [Continue] → Main Menu
 ```
 
-- [ ] `RunPage.svelte`: full-bleed `PhaserHost` + a HUD overlay layer (`HudOverlay.svelte`) that never intercepts pointer events except on its own controls (pause button), so drag-to-move underneath keeps working.
-- [ ] `HudOverlay.svelte` contents (top-to-bottom, respecting safe-area insets):
-  - [ ] Top bar: HP bar, Shield bar (segmented, only shown if player has shield), wave/timer readout, pause button (top-right corner, large tap target).
-  - [ ] Left/right edges: none by default — keep the play field unobstructed; only the top bar and a slim bottom XP bar have chrome.
-  - [ ] Bottom: XP bar (thin, full-width) + level indicator.
-  - [ ] Transient: boss intro banner (top, auto-dismiss), damage-number/pickup toasts if used (small, non-blocking).
-- [ ] `PauseOverlay.svelte`: dims the canvas, shows Resume / Settings (opens Settings as a dialog-in-front-of-pause, not a full nav away from the run) / Quit to Menu (confirmation required — quitting mid-run forfeits the run per spec's "eventually die" loop, unless Extra Life logic applies later in Phase 6).
-- [ ] `UpgradeChoiceDialog.svelte`: 3 cards (icon, name, rarity color, description), tap to confirm immediately (no separate confirm step — speed matters mid-combat), rarity border color per Common/Rare/Epic/Legendary.
-- [ ] `BossIntroBanner.svelte`: boss name/portrait slide-in, auto-dismisses after ~2s, doesn't pause.
+- [x] `RunPage.svelte`: full-bleed `PhaserHost` + a HUD overlay layer (`HudOverlay.svelte`) that never intercepts pointer events except on its own controls (pause button), so drag-to-move underneath keeps working.
+- [x] `HudOverlay.svelte` contents (top-to-bottom, respecting safe-area insets):
+  - [x] Top bar: HP bar, Shield bar (segmented, only shown if player has shield), wave/timer readout, pause button (top-right corner, large tap target).
+  - [x] Left/right edges: none by default — keep the play field unobstructed; only the top bar and a slim bottom XP bar have chrome.
+  - [x] Bottom: XP bar (thin, full-width) + level indicator.
+  - [x] Transient: boss intro banner (top, auto-dismiss), damage-number/pickup toasts if used (small, non-blocking).
+- [x] `PauseOverlay.svelte`: dims the canvas, shows Resume / Settings (in-run overlay) / Quit to Menu (confirmation required).
+- [x] `UpgradeChoiceDialog.svelte`: 3 cards (icon, name, rarity color, description), tap to confirm immediately (no separate confirm step — speed matters mid-combat), rarity border color per Common/Rare/Epic/Legendary.
+- [x] `BossIntroBanner.svelte`: boss name/portrait slide-in, auto-dismisses after ~2s, doesn't pause.
 
 ## 5. Page-by-page breakdown
 
@@ -90,14 +90,14 @@ Main Menu (Play) → Loadout → [start-run command] → RunPage (Phaser + HUD)
 
 One page, internal secondary tab strip (not the bottom nav) — see design rationale in the route table.
 
-- [ ] `BaseTabStrip.svelte` — horizontal scrollable tab strip, six entries, persists last-selected tab across visits (store, not route param, since these aren't routed).
-- [ ] **Hangar** sub-view: list of ship stat upgrades (Health/Shield/Armor/Speed/etc.), each row = name, current level, effect preview, cost, buy button (disabled + reason shown if unaffordable — never just hidden).
-- [ ] **Research Lab** sub-view: the 12-branch tree (§ needs its own component — `ResearchTreeView.svelte`, pannable/zoomable canvas or grouped accordion-per-branch as a simpler v1 fallback if the full tree graph proves too complex for v1).
-- [ ] **Drone Bay** sub-view: grid of unlockable support drones, same row pattern as Hangar.
-- [ ] **Weapon Lab** sub-view: grid of unlockable weapons (separate from Inventory's equip flow — this is _unlocking_, Inventory is _equipping_).
-- [ ] **Artifact Vault** sub-view: capacity upgrades + owned artifact list (equip toggle lives in Inventory/Loadout, this page is capacity + acquisition).
-- [ ] **Crew** sub-view: idle-bonus roster, each crew member = passive multiplier + unlock cost.
-- [ ] Shared row/card component (`UpgradeRow.svelte`) reused across all six sub-views — name, icon, level/owned state, cost, effect delta, buy/unlock action — so these six screens feel like one system, not six bespoke UIs.
+- [x] `BaseTabStrip.svelte` — horizontal scrollable tab strip, six entries, persists last-selected tab across visits (store, not route param, since these aren't routed).
+- [x] **Hangar** sub-view: list of ship stat upgrades (Health/Shield/Armor/Speed/etc.), each row = name, current level, effect preview, cost, buy button (disabled + reason shown if unaffordable — never just hidden).
+- [x] **Research Lab** sub-view: accordion-per-branch via `ResearchTreeView.svelte` (v1 fallback per §10 recommendation).
+- [x] **Drone Bay** sub-view: grid of unlockable support drones, same row pattern as Hangar.
+- [x] **Weapon Lab** sub-view: grid of unlockable weapons (separate from Inventory's equip flow — this is _unlocking_, Inventory is _equipping_).
+- [x] **Artifact Vault** sub-view: capacity upgrades + owned artifact list (equip toggle lives in Inventory/Loadout, this page is capacity + acquisition).
+- [x] **Crew** sub-view: idle-bonus roster, each crew member = passive multiplier + unlock cost.
+- [x] Shared row/card component (`UpgradeRow.svelte`) reused across all six sub-views — name, icon, level/owned state, cost, effect delta, buy/unlock action — so these six screens feel like one system, not six bespoke UIs.
 
 ### 5.3 `ShopPage`
 
@@ -148,7 +148,7 @@ One page, internal secondary tab strip (not the bottom nav) — see design ratio
 | `PrestigeConfirmDialog`  | Tapping Prestige in Base                                                          |                             Yes                              | Explicit two-step confirm (irreversible, resets weapons/credits) — show exactly what's reset vs. kept, pulled live from `PrestigeService` so this never drifts from actual behavior. |
 | `RestorePurchasesResult` | Settings "Restore Purchases"                                                      |                             Yes                              | Ack only.                                                                                                                                                                            |
 
-- [ ] All dialogs share a `Dialog.svelte` base component (backdrop, card, close affordance policy driven by a `dismissible` prop) so blocking/non-blocking behavior is enforced structurally, not by convention per-dialog.
+- [x] All dialogs share a `Dialog.svelte` base component (backdrop, card, close affordance policy driven by a `dismissible` prop) so blocking/non-blocking behavior is enforced structurally, not by convention per-dialog. `PrestigeConfirmDialog` + `PurchaseConfirmDialog` landed; `RestorePurchasesResult` deferred to Phase 6.
 
 ## 7. Component library starter set
 

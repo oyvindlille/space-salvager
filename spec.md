@@ -929,18 +929,19 @@ New bosses
 
 _Implementation note (Phase 4): `PrestigeConfig` gates on `sectorReached >= minSectorToPrestige`
 (5) and awards `salvageTokensBase + salvageTokensPerSector * sectorReached` Salvage Tokens (10 base
-+ 5/sector by default — `game/economy/prestigeFormula.ts`, pure/unit-tested). `prestigeService.ts`
-resets Credits to 0 and Inventory's owned/equipped weapon ids (Weapons + run-upgrade-derived loadout
-state), preserves Research/unlocked-research-node-ids/Salvage Tokens/owned+equipped Artifacts/owned
-Drones, and — since sector *selection* isn't consumed by gameplay yet (single-sector content, see
-the Enemy Types/Boss Design notes above) — "unlocks new sectors" is implemented as adding every
-currently-authored `SectorConfig` to `PlayerRecord.unlockedSectors`, forward-looking data rather than
-something `WaveSystem`/`GameScene` reads today. Hangar levels and Crew levels are deliberately NOT
-reset (this spec section doesn't list them either way; they're treated as permanent Credits sinks
-like Research rather than run-scoped state like Credits/Weapons — revisit if that reading is wrong).
-Because sector progression isn't wired into gameplay, `sectorReached` never advances through normal
-play yet, so Prestige is real and tested but not naturally reachable without directly setting
-`sectorReached` — see plan.md's Phase 4 notes._
+
+- 5/sector by default — `game/economy/prestigeFormula.ts`, pure/unit-tested). `prestigeService.ts`
+  resets Credits to 0 and Inventory's owned/equipped weapon ids (Weapons + run-upgrade-derived loadout
+  state), preserves Research/unlocked-research-node-ids/Salvage Tokens/owned+equipped Artifacts/owned
+  Drones, and — since sector _selection_ isn't consumed by gameplay yet (single-sector content, see
+  the Enemy Types/Boss Design notes above) — "unlocks new sectors" is implemented as adding every
+  currently-authored `SectorConfig` to `PlayerRecord.unlockedSectors`, forward-looking data rather than
+  something `WaveSystem`/`GameScene` reads today. Hangar levels and Crew levels are deliberately NOT
+  reset (this spec section doesn't list them either way; they're treated as permanent Credits sinks
+  like Research rather than run-scoped state like Credits/Weapons — revisit if that reading is wrong).
+  Because sector progression isn't wired into gameplay, `sectorReached` never advances through normal
+  play yet, so Prestige is real and tested but not naturally reachable without directly setting
+  `sectorReached` — see plan.md's Phase 4 notes._
 
 ---
 
@@ -986,10 +987,11 @@ _Implementation note (Phase 4): the per-run Credits payout formula (function of 
 waves cleared, and difficulty) is formalized in `game/economy/creditsFormula.ts#calculateCredits`:
 a base curve (`creditsBase + creditsPerSecondSurvived * seconds + creditsPerKill * kills +
 creditsPerWaveCleared * wavesCleared`) scaled by `1 + creditsDifficultyBonusPct * (difficultyMultiplier
-- 1)`, where `difficultyMultiplier` is `DifficultyScalingConfig`'s enemy-health multiplier at the
+
+- 1)`, where `difficultyMultiplier`is`DifficultyScalingConfig`'s enemy-health multiplier at the
 moment the run ended — so two equally-long runs pay out differently if one survived into much higher
 difficulty. Pure and unit-tested; all coefficients live in `EconomyConfig`, ready for a Phase 7
-Supabase Remote Config override._
+  Supabase Remote Config override._
 
 ---
 

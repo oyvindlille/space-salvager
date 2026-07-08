@@ -1,24 +1,33 @@
-import Phaser from 'phaser';
 import {
   commandBridge,
   eventBridge,
   type StatModifierPayload,
   type UpgradeChoice,
 } from '$app/services/gameBridge';
-import { CONFIG_REGISTRY_KEY } from './BootstrapScene';
 import type { ConfigRegistries } from '$game/config/loader';
-import type { BossConfig, EnemyConfig, WeaponConfig } from '$game/config/schemas';
-import { createPlayerStatSheet, type PlayerStatKey, type StatSheet } from '$game/systems/stats';
 import { PLAYER_BASE_STATS } from '$game/config/playerBaseStats';
-import { InputSystem, type Vec2 } from '$game/systems/inputSystem';
-import { WeaponSystem } from '$game/systems/weaponSystem';
-import { DamageSystem } from '$game/systems/damageSystem';
-import { LevelSystem } from '$game/systems/levelSystem';
-import { RunSystem } from '$game/systems/runSystem';
-import { WaveSystem } from '$game/systems/waveSystem';
-import { rollChoices } from '$game/systems/upgradeSystem';
+import type { BossConfig, EnemyConfig, WeaponConfig } from '$game/config/schemas';
 import { calculateCredits } from '$game/economy/creditsFormula';
+import { ComponentRegistry } from '$game/entities/componentRegistry';
+import type {
+  HealthComponent,
+  ShieldComponent,
+  WeaponMountComponent,
+} from '$game/entities/components';
+import { applyArtifactEffects } from '$game/systems/artifactSystem';
+import { pickPattern, resolveBossPattern, selectActivePhase } from '$game/systems/bossPatterns';
+import { DamageSystem } from '$game/systems/damageSystem';
+import { computeDifficultyScale } from '$game/systems/difficultyScaling';
+import { applyEliteAffix, rollIsElite } from '$game/systems/eliteSystem';
+import { InputSystem, type Vec2 } from '$game/systems/inputSystem';
+import { LevelSystem } from '$game/systems/levelSystem';
+import { applyStatModifierEffects } from '$game/systems/metaStatModifiers';
+import { RunSystem } from '$game/systems/runSystem';
+import { createPlayerStatSheet, type PlayerStatKey, type StatSheet } from '$game/systems/stats';
 import { StatusEffectSystem } from '$game/systems/statusEffectSystem';
+import { rollChoices } from '$game/systems/upgradeSystem';
+import { WaveSystem } from '$game/systems/waveSystem';
+import { canEvolve, computeLevelMultipliers, levelUpWeapon } from '$game/systems/weaponLeveling';
 import {
   computeHomingVelocity,
   findChainTargets,
@@ -28,21 +37,12 @@ import {
   findWithinSegment,
   type Target,
 } from '$game/systems/weaponMath';
-import { OrbitalRig } from '$game/weapons/orbitalRig';
-import { ComponentRegistry } from '$game/entities/componentRegistry';
-import type {
-  HealthComponent,
-  ShieldComponent,
-  WeaponMountComponent,
-} from '$game/entities/components';
-import { createRng, type Rng } from '$game/utils/rng';
+import { WeaponSystem } from '$game/systems/weaponSystem';
 import { CirclePool } from '$game/utils/circlePool';
-import { computeDifficultyScale } from '$game/systems/difficultyScaling';
-import { applyEliteAffix, rollIsElite } from '$game/systems/eliteSystem';
-import { canEvolve, computeLevelMultipliers, levelUpWeapon } from '$game/systems/weaponLeveling';
-import { applyArtifactEffects } from '$game/systems/artifactSystem';
-import { applyStatModifierEffects } from '$game/systems/metaStatModifiers';
-import { pickPattern, resolveBossPattern, selectActivePhase } from '$game/systems/bossPatterns';
+import { createRng, type Rng } from '$game/utils/rng';
+import { OrbitalRig } from '$game/weapons/orbitalRig';
+import Phaser from 'phaser';
+import { CONFIG_REGISTRY_KEY } from './BootstrapScene';
 
 const PLAYER_ENTITY_ID = 'player';
 const BOSS_ENTITY_ID = 'boss';
@@ -175,6 +175,9 @@ export class GameScene extends Phaser.Scene {
     commandBridge.on('resume', () => {
       this.paused = false;
       this.updatePhysicsPauseState();
+    });
+    commandBridge.on('quit-to-menu', () => {
+      if (this.runActive) this.endRun();
     });
     commandBridge.on('start-run', (payload) =>
       this.startRun(
@@ -1089,9 +1092,13 @@ export class GameScene extends Phaser.Scene {
     const health = this.health.get(PLAYER_ENTITY_ID);
     if (!health) return;
 
+    const shield = this.shields.get(PLAYER_ENTITY_ID);
+
     eventBridge.emit('hud-tick', {
       hp: health.current,
       maxHp: health.max,
+      shield: shield?.current ?? 0,
+      maxShield: shield?.max ?? 0,
       xp: this.levelSystem.xp,
       xpToNext: this.levelSystem.xpToNext,
       level: this.levelSystem.level,

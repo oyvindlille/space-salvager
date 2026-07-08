@@ -1,8 +1,9 @@
+import { metaStore } from '$app/stores/metaStore';
+import { playerStore } from '$app/stores/playerStore';
 import { db } from '$game/save/dexie';
 import type { RunHistoryRecord } from '$game/save/schema';
-import { playerStore } from '$app/stores/playerStore';
-import { metaStore } from '$app/stores/metaStore';
 import { commandBridge, eventBridge, type RunEndedPayload } from './gameBridge';
+import { evaluateAchievements } from './statsTracker';
 
 /**
  * Bridges `gameBridge` run lifecycle events to persistence: increments Statistics on start,
@@ -39,4 +40,5 @@ async function handleRunEnded(summary: RunEndedPayload): Promise<void> {
     playerStore.addCredits(summary.creditsEarned),
     metaStore.recordRunResult(summary),
   ]);
+  await evaluateAchievements();
 }

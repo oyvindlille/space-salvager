@@ -1,20 +1,16 @@
 <script lang="ts">
+  import { formatDuration } from '$app/services/formatters';
   import type { RunEndedPayload } from '$app/services/gameBridge';
+  import Button from '$app/ui/components/Button.svelte';
+  import Dialog from '$app/ui/components/Dialog.svelte';
 
   export let summary: RunEndedPayload;
   export let onContinue: () => void;
 
   $: durationLabel = formatDuration(summary.durationMs);
-
-  function formatDuration(ms: number): string {
-    const totalSeconds = Math.floor(ms / 1000);
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-  }
 </script>
 
-<div class="overlay">
+<Dialog zIndex={25}>
   <div class="panel">
     <h1>Run Complete</h1>
     <dl>
@@ -29,24 +25,19 @@
       <dt>Credits Earned</dt>
       <dd>{summary.creditsEarned}</dd>
     </dl>
-    <button on:click={onContinue}>Continue</button>
+
+    <!-- Rewarded-ad CTA slots — stubbed until Phase 6 -->
+    <div class="ad-slots">
+      <Button disabled title="Phase 6">Double Credits (coming soon)</Button>
+      <Button disabled title="Phase 6">Legendary Chest (coming soon)</Button>
+    </div>
+
+    <Button variant="primary" fullWidth on:click={onContinue}>Continue</Button>
   </div>
-</div>
+</Dialog>
 
 <style>
-  .overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(5, 5, 10, 0.85);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: sans-serif;
-    color: #fff;
-  }
-
   .panel {
-    width: min(90%, 380px);
     text-align: center;
   }
 
@@ -72,15 +63,11 @@
     font-weight: 600;
   }
 
-  button {
-    width: 100%;
-    padding: 12px;
-    border-radius: 8px;
-    border: none;
-    background: #66ccff;
-    color: #05050a;
-    font-weight: 600;
-    font-size: 15px;
-    cursor: pointer;
+  .ad-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+    opacity: 0.5;
   }
 </style>

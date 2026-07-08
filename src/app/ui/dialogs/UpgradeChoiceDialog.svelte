@@ -1,40 +1,32 @@
 <script lang="ts">
   import type { UpgradeChoice } from '$app/services/gameBridge';
+  import Card from '$app/ui/components/Card.svelte';
+  import Dialog from '$app/ui/components/Dialog.svelte';
 
   export let choices: UpgradeChoice[];
   export let onChoose: (upgradeId: string) => void;
 </script>
 
-<div class="overlay">
+<Dialog zIndex={40}>
   <div class="dialog">
     <h2>Level Up!</h2>
     <p class="subtitle">Choose an upgrade</p>
     <div class="choices">
       {#each choices as choice (choice.id)}
-        <button class="choice rarity-{choice.rarity}" on:click={() => onChoose(choice.id)}>
-          <span class="name">{choice.name}</span>
-          <span class="rarity">{choice.rarity}</span>
-          <span class="description">{choice.description}</span>
+        <button class="choice-btn" on:click={() => onChoose(choice.id)}>
+          <Card padding={true}>
+            <span class="name">{choice.name}</span>
+            <span class="rarity rarity-{choice.rarity}">{choice.rarity}</span>
+            <span class="description">{choice.description}</span>
+          </Card>
         </button>
       {/each}
     </div>
   </div>
-</div>
+</Dialog>
 
 <style>
-  .overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(5, 5, 10, 0.75);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: sans-serif;
-    color: #fff;
-  }
-
   .dialog {
-    width: min(90%, 420px);
     text-align: center;
   }
 
@@ -53,48 +45,55 @@
     gap: 10px;
   }
 
-  .choice {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px 16px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.05);
-    color: inherit;
-    text-align: left;
+  .choice-btn {
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
     cursor: pointer;
+    text-align: left;
+    color: inherit;
   }
 
-  .choice:hover {
+  .choice-btn :global(.card) {
+    border-color: rgba(255, 255, 255, 0.2);
+    transition: background 0.15s;
+  }
+
+  .choice-btn:hover :global(.card) {
     background: rgba(255, 255, 255, 0.12);
   }
 
   .name {
+    display: block;
     font-weight: 600;
   }
 
   .rarity {
+    display: block;
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     opacity: 0.7;
+    margin-top: 4px;
   }
 
   .description {
+    display: block;
     font-size: 13px;
     opacity: 0.85;
+    margin-top: 4px;
   }
 
-  .rarity-rare {
+  .rarity-rare :global(.card) {
     border-color: #5599ff;
   }
 
-  .rarity-epic {
+  .rarity-epic :global(.card) {
     border-color: #bb66ff;
   }
 
-  .rarity-legendary {
+  .rarity-legendary :global(.card) {
     border-color: #ffaa33;
   }
 </style>

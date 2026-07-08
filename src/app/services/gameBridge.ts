@@ -61,6 +61,8 @@ export interface BridgeEvents {
   'hud-tick': {
     hp: number;
     maxHp: number;
+    shield: number;
+    maxShield: number;
     xp: number;
     xpToNext: number;
     level: number;

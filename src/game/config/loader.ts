@@ -1,24 +1,25 @@
-import {
-  configSchemas,
-  type ArtifactConfig,
-  type ArtifactVaultConfig,
-  type BossConfig,
-  type CrewConfig,
-  type DifficultyScalingConfig,
-  type DroneConfig,
-  type EconomyConfig,
-  type EnemyConfig,
-  type HangarNodeConfig,
-  type IdleConfig,
-  type PrestigeConfig,
-  type ResearchNodeConfig,
-  type SectorConfig,
-  type UpgradeConfig,
-  type WaveConfig,
-  type WeaponConfig,
-  type WeaponUnlockConfig,
-} from './schemas';
 import { ConfigRegistry } from './registry';
+import {
+    configSchemas,
+    type AchievementConfig,
+    type ArtifactConfig,
+    type ArtifactVaultConfig,
+    type BossConfig,
+    type CrewConfig,
+    type DifficultyScalingConfig,
+    type DroneConfig,
+    type EconomyConfig,
+    type EnemyConfig,
+    type HangarNodeConfig,
+    type IdleConfig,
+    type PrestigeConfig,
+    type ResearchNodeConfig,
+    type SectorConfig,
+    type UpgradeConfig,
+    type WaveConfig,
+    type WeaponConfig,
+    type WeaponUnlockConfig,
+} from './schemas';
 
 export interface ConfigRegistries {
   weapons: ConfigRegistry<WeaponConfig>;
@@ -38,6 +39,7 @@ export interface ConfigRegistries {
   artifactVault: ConfigRegistry<ArtifactVaultConfig>;
   prestige: ConfigRegistry<PrestigeConfig>;
   idle: ConfigRegistry<IdleConfig>;
+  achievements: ConfigRegistry<AchievementConfig>;
 }
 
 export type RawConfigs = { [K in keyof ConfigRegistries]: unknown[] };
@@ -63,6 +65,7 @@ export const CONFIG_FILE_NAMES: { [K in keyof RawConfigs]: string } = {
   artifactVault: 'artifact-vault.json',
   prestige: 'prestige.json',
   idle: 'idle.json',
+  achievements: 'achievements.json',
 };
 
 /** Fetches and validates every config domain from `public/config/**` — the shared implementation
@@ -95,6 +98,7 @@ const domainSchemas = {
   artifactVault: configSchemas.artifactVault,
   prestige: configSchemas.prestige,
   idle: configSchemas.idle,
+  achievements: configSchemas.achievement,
 } satisfies { [K in keyof ConfigRegistries]: { parse: (v: unknown) => unknown } };
 
 /**

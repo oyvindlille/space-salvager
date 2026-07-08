@@ -1,228 +1,130 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { get } from 'svelte/store';
-  import PhaserHost from '$app/ui/PhaserHost.svelte';
-  import Hud from '$app/ui/components/Hud.svelte';
-  import UpgradeChoiceDialog from '$app/ui/dialogs/UpgradeChoiceDialog.svelte';
-  import OfflineRewardDialog from '$app/ui/dialogs/OfflineRewardDialog.svelte';
-  import RunSummaryPage from '$app/ui/pages/RunSummaryPage.svelte';
-  import HangarPage from '$app/ui/pages/HangarPage.svelte';
-  import ResearchLabPage from '$app/ui/pages/ResearchLabPage.svelte';
-  import DroneBayPage from '$app/ui/pages/DroneBayPage.svelte';
-  import WeaponLabPage from '$app/ui/pages/WeaponLabPage.svelte';
-  import ArtifactVaultPage from '$app/ui/pages/ArtifactVaultPage.svelte';
-  import CrewPage from '$app/ui/pages/CrewPage.svelte';
-  import PrestigePage from '$app/ui/pages/PrestigePage.svelte';
-  import { initSaveOrchestrator } from '$app/services/saveOrchestrator';
-  import { initRunResultService } from '$app/services/runResultService';
+  import { commandBridge, eventBridge } from '$app/services/gameBridge';
   import { computeAndGrantIdleRewards } from '$app/services/idleRewardService';
-  import {
-    resolveMetaStatModifiers,
-    resolveOwnedDroneWeaponIds,
-  } from '$app/services/metaProgressionService';
-  import { metaStore } from '$app/stores/metaStore';
-  import {
-    commandBridge,
-    eventBridge,
-    type RunEndedPayload,
-    type UpgradeChoice,
-  } from '$app/services/gameBridge';
-  import type { IdleRewardResult } from '$game/economy/idleRewards';
+  import { initRouter, navigate, showTabBar } from '$app/services/router';
+  import { initRunResultService } from '$app/services/runResultService';
+  import { initSaveOrchestrator } from '$app/services/saveOrchestrator';
+  import { initStatsTracker } from '$app/services/statsTracker';
+  import { gameSessionStore } from '$app/stores/gameSessionStore';
+  import { navigationStore } from '$app/stores/navigationStore';
+  import PhaserHost from '$app/ui/PhaserHost.svelte';
+  import Router from '$app/ui/components/Router.svelte';
+  import TabBar from '$app/ui/components/TabBar.svelte';
+  import OfflineRewardDialog from '$app/ui/dialogs/OfflineRewardDialog.svelte';
+  import PurchaseConfirmDialog from '$app/ui/dialogs/PurchaseConfirmDialog.svelte';
+  import UpgradeChoiceDialog from '$app/ui/dialogs/UpgradeChoiceDialog.svelte';
+  import RunPage from '$app/ui/pages/RunPage.svelte';
+  import RunSummaryPage from '$app/ui/pages/RunSummaryPage.svelte';
+  import { onMount } from 'svelte';
 
-  type Screen = 'menu' | 'run' | 'summary' | 'base';
-  type BaseTab = 'hangar' | 'research' | 'drones' | 'weapons' | 'artifacts' | 'crew' | 'prestige';
-
-  let screen: Screen = 'menu';
-  let baseTab: BaseTab = 'hangar';
-  let levelUpChoices: UpgradeChoice[] | null = null;
-  let lastSummary: RunEndedPayload | null = null;
-  let offlineReward: IdleRewardResult | null = null;
+  $: path = $navigationStore.path;
+  $: tabBarVisible = $gameSessionStore.screen === 'idle' && showTabBar(path) && path !== '/loadout';
 
   onMount(() => {
-    void initSaveOrchestrator().then(async () => {
-      offlineReward = await computeAndGrantIdleRewards();
-    });
-    initRunResultService();
+    initRouter();
 
-    eventBridge.on('level-up', ({ choices }) => {
-      levelUpChoices = choices;
+    void initSaveOrchestrator().then(async () => {
+      const reward = await computeAndGrantIdleRewards();
+      if (reward && (reward.creditsEarned > 0 || reward.researchEarned > 0)) {
+        gameSessionStore.setOfflineReward(reward);
+      }
     });
-    eventBridge.on('run-ended', (summary) => {
-      levelUpChoices = null;
-      lastSummary = summary;
-      screen = 'summary';
+
+    initRunResultService();
+    initStatsTracker();
+
+    const offLevelUp = eventBridge.on('level-up', ({ choices }) => {
+      gameSessionStore.setLevelUpChoices(choices);
     });
+
+    const offRunEnded = eventBridge.on('run-ended', (summary) => {
+      gameSessionStore.endRun(summary);
+    });
+
+    const offBossSpawned = eventBridge.on('boss-spawned', ({ name }) => {
+      gameSessionStore.setBossIntro({ name });
+      setTimeout(() => gameSessionStore.setBossIntro(null), 2200);
+    });
+
+    return () => {
+      offLevelUp();
+      offRunEnded();
+      offBossSpawned();
+    };
   });
 
-  async function startRun(): Promise<void> {
-    lastSummary = null;
-    screen = 'run';
-    // Real weapon loadout selection UI lands with Phase 5's Loadout page — for now, equip whatever
-    // the Inventory record already has equipped/owned (Weapon Lab/Artifact Vault write these).
-    const inventory = get(metaStore)?.inventory;
-    const [metaStatModifiers, droneWeaponIds] = await Promise.all([
-      resolveMetaStatModifiers(),
-      resolveOwnedDroneWeaponIds(),
-    ]);
-    commandBridge.emit('start-run', {
-      loadoutWeaponId: inventory?.equippedWeaponIds[0],
-      artifactIds: inventory?.equippedArtifactIds,
-      metaStatModifiers,
-      droneWeaponIds,
-    });
+  function chooseUpgrade(upgradeId: string): void {
+    gameSessionStore.setLevelUpChoices(null);
+    commandBridge.emit('select-upgrade', { upgradeId });
   }
 
-  function chooseUpgrade(upgradeId: string): void {
-    levelUpChoices = null;
-    commandBridge.emit('select-upgrade', { upgradeId });
+  function continueFromSummary(): void {
+    gameSessionStore.returnToMenu();
+    navigate('/');
   }
 </script>
 
 <div class="portrait-viewport">
-  <PhaserHost />
-  {#if screen === 'run'}
-    <Hud />
-  {/if}
-  {#if levelUpChoices}
-    <UpgradeChoiceDialog choices={levelUpChoices} onChoose={chooseUpgrade} />
-  {/if}
-  {#if offlineReward}
-    <OfflineRewardDialog result={offlineReward} onClose={() => (offlineReward = null)} />
-  {/if}
-  {#if screen === 'menu'}
-    <!-- Stopgap main menu — real navigation shell lands in Phase 5. -->
-    <div class="menu-overlay">
-      <div class="menu-stack">
-        <button on:click={startRun}>Start Run</button>
-        <button class="secondary" on:click={() => (screen = 'base')}>Base</button>
-      </div>
+  <div class="phaser-layer" class:running={$gameSessionStore.screen === 'run'}>
+    <PhaserHost />
+  </div>
+
+  {#if $gameSessionStore.screen === 'idle'}
+    <div class="shell">
+      <Router />
+      {#if tabBarVisible}
+        <TabBar />
+      {/if}
     </div>
+  {:else if $gameSessionStore.screen === 'run'}
+    <RunPage />
+  {:else if $gameSessionStore.screen === 'summary' && $gameSessionStore.lastSummary}
+    <RunSummaryPage summary={$gameSessionStore.lastSummary} onContinue={continueFromSummary} />
   {/if}
-  {#if screen === 'summary' && lastSummary}
-    <RunSummaryPage summary={lastSummary} onContinue={() => (screen = 'menu')} />
+
+  {#if $gameSessionStore.levelUpChoices}
+    <UpgradeChoiceDialog choices={$gameSessionStore.levelUpChoices} onChoose={chooseUpgrade} />
   {/if}
-  {#if screen === 'base'}
-    <div class="base-shell">
-      <nav class="base-tabs">
-        <button class:active={baseTab === 'hangar'} on:click={() => (baseTab = 'hangar')}
-          >Hangar</button
-        >
-        <button class:active={baseTab === 'research'} on:click={() => (baseTab = 'research')}
-          >Research</button
-        >
-        <button class:active={baseTab === 'drones'} on:click={() => (baseTab = 'drones')}
-          >Drones</button
-        >
-        <button class:active={baseTab === 'weapons'} on:click={() => (baseTab = 'weapons')}
-          >Weapons</button
-        >
-        <button class:active={baseTab === 'artifacts'} on:click={() => (baseTab = 'artifacts')}
-          >Artifacts</button
-        >
-        <button class:active={baseTab === 'crew'} on:click={() => (baseTab = 'crew')}>Crew</button>
-        <button class:active={baseTab === 'prestige'} on:click={() => (baseTab = 'prestige')}
-          >Prestige</button
-        >
-      </nav>
-      <div class="base-content">
-        {#if baseTab === 'hangar'}
-          <HangarPage />
-        {:else if baseTab === 'research'}
-          <ResearchLabPage />
-        {:else if baseTab === 'drones'}
-          <DroneBayPage />
-        {:else if baseTab === 'weapons'}
-          <WeaponLabPage />
-        {:else if baseTab === 'artifacts'}
-          <ArtifactVaultPage />
-        {:else if baseTab === 'crew'}
-          <CrewPage />
-        {:else if baseTab === 'prestige'}
-          <PrestigePage />
-        {/if}
-      </div>
-      <button class="back" on:click={() => (screen = 'menu')}>Back to Menu</button>
-    </div>
+
+  {#if $gameSessionStore.offlineReward}
+    <OfflineRewardDialog
+      result={$gameSessionStore.offlineReward}
+      onClose={() => gameSessionStore.setOfflineReward(null)}
+    />
   {/if}
+
+  <PurchaseConfirmDialog />
 </div>
 
 <style>
-  .menu-overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .portrait-viewport {
+    position: relative;
   }
 
-  .menu-stack {
+  .phaser-layer {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .phaser-layer.running {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .shell {
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    width: min(80%, 260px);
-  }
-
-  .menu-overlay button {
-    padding: 14px 32px;
-    border-radius: 8px;
-    border: none;
-    background: #66ccff;
-    color: #05050a;
-    font-weight: 600;
-    font-size: 16px;
-    cursor: pointer;
-  }
-
-  .menu-overlay button.secondary {
-    background: rgba(255, 255, 255, 0.15);
-    color: #fff;
-  }
-
-  .base-shell {
-    position: absolute;
-    inset: 0;
     background: #05050a;
-    display: flex;
-    flex-direction: column;
+    z-index: 5;
   }
 
-  .base-tabs {
-    display: flex;
-    overflow-x: auto;
-    gap: 4px;
-    padding: 8px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    flex-shrink: 0;
-  }
-
-  .base-tabs button {
-    flex-shrink: 0;
-    padding: 8px 12px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    color: #99a;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .base-tabs button.active {
-    background: rgba(102, 204, 255, 0.2);
-    color: #66ccff;
-    font-weight: 600;
-  }
-
-  .base-content {
+  .shell :global(> :first-child) {
     flex: 1;
+    min-height: 0;
     overflow: hidden;
-  }
-
-  .base-shell .back {
-    flex-shrink: 0;
-    padding: 12px;
-    border: none;
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-    cursor: pointer;
   }
 </style>

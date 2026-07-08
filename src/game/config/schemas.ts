@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import { PLAYER_STAT_KEYS } from '$game/systems/stats';
+import { z } from 'zod';
 
 // Minimal starter schemas for Phase 0/1. Extended per-domain as content lands (Phase 2+).
 
@@ -363,6 +363,26 @@ export const sectorConfigSchema = z.object({
 });
 export type SectorConfig = z.infer<typeof sectorConfigSchema>;
 
+export const achievementConditionTypeSchema = z.enum([
+  'runs_started',
+  'runs_lost',
+  'total_enemies_killed',
+  'highest_wave',
+  'bosses_defeated',
+  'total_credits_earned',
+]);
+export type AchievementConditionType = z.infer<typeof achievementConditionTypeSchema>;
+
+export const achievementConfigSchema = z.object({
+  id: z.string(),
+  version: z.number().int().nonnegative(),
+  name: z.string(),
+  description: z.string(),
+  conditionType: achievementConditionTypeSchema,
+  threshold: z.number().nonnegative(),
+});
+export type AchievementConfig = z.infer<typeof achievementConfigSchema>;
+
 export const configSchemas = {
   weapon: weaponConfigSchema,
   enemy: enemyConfigSchema,
@@ -381,6 +401,7 @@ export const configSchemas = {
   artifactVault: artifactVaultConfigSchema,
   prestige: prestigeConfigSchema,
   idle: idleConfigSchema,
+  achievement: achievementConfigSchema,
 } as const;
 
 export type ConfigDomain = keyof typeof configSchemas;

@@ -1,9 +1,9 @@
+import { metaStore } from '$app/stores/metaStore';
+import { playerStore } from '$app/stores/playerStore';
+import type { PrestigeConfig } from '$game/config/schemas';
+import { calculateSalvageTokens, canPrestige } from '$game/economy/prestigeFormula';
 import { get } from 'svelte/store';
 import { loadGameConfig } from './configService';
-import { playerStore } from '$app/stores/playerStore';
-import { metaStore } from '$app/stores/metaStore';
-import { canPrestige, calculateSalvageTokens } from '$game/economy/prestigeFormula';
-import type { PrestigeConfig } from '$game/config/schemas';
 
 export async function getPrestigeConfig(): Promise<PrestigeConfig> {
   const config = await loadGameConfig();
@@ -20,6 +20,39 @@ export function canPlayerPrestige(config: PrestigeConfig): boolean {
 
 export interface PrestigeResult {
   salvageTokensAwarded: number;
+}
+
+export interface PrestigePreview {
+  salvageTokensAwarded: number;
+  resets: string[];
+  keeps: string[];
+}
+
+/** Live snapshot of what prestige would reset vs. keep — used by `PrestigeConfirmDialog`. */
+export async function getPrestigePreview(): Promise<PrestigePreview | null> {
+  const config = await getPrestigeConfig();
+  const player = get(playerStore);
+  if (!player || !canPrestige(config, player.sectorReached)) return null;
+
+  const meta = get(metaStore);
+  const ownedWeapons = meta?.inventory.ownedWeaponIds.length ?? 0;
+
+  return {
+    salvageTokensAwarded: calculateSalvageTokens(config, player.sectorReached),
+    resets: [
+      `Credits (${player.credits})`,
+      ownedWeapons > 0 ? `Owned weapons (${ownedWeapons})` : 'Owned weapons',
+      'Equipped starting weapon',
+    ],
+    keeps: [
+      'Artifacts (owned + equipped)',
+      `Research (${player.research} + ${player.researchUnlockedIds.length} unlocks)`,
+      `Salvage Tokens (${player.salvageTokens} + award)`,
+      'Hangar upgrades',
+      'Crew levels',
+      'Owned drones',
+    ],
+  };
 }
 
 /**

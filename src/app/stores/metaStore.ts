@@ -1,4 +1,3 @@
-import { writable, get } from 'svelte/store';
 import { db } from '$game/save/dexie';
 import {
   createDefaultInventoryRecord,
@@ -7,6 +6,7 @@ import {
   type InventoryRecord,
   type StatisticsRecord,
 } from '$game/save/schema';
+import { get, writable } from 'svelte/store';
 
 /** Starter-owned artifacts seeded into `db.artifacts` on first launch — mirrors the artifact ids
  * `createDefaultInventoryRecord` already auto-equips, so a fresh save has real ownership rows
@@ -119,11 +119,26 @@ function createMetaStore() {
     set({ ...current, statistics });
   }
 
+  /** Increments the bosses-defeated lifetime counter. */
+  async function recordBossDefeated(): Promise<void> {
+    const current = get(store);
+    if (!current) return;
+    const statistics: StatisticsRecord = {
+      ...current.statistics,
+      bossesDefeated: current.statistics.bossesDefeated + 1,
+      updatedAt: Date.now(),
+      localRevision: current.statistics.localRevision + 1,
+    };
+    await db.statistics.put(statistics);
+    set({ ...current, statistics });
+  }
+
   return {
     subscribe,
     load,
     recordRunStarted,
     recordRunResult,
+    recordBossDefeated,
     updateInventory,
     acquireArtifact,
   };
