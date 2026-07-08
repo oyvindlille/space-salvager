@@ -11,6 +11,7 @@ export interface GameSessionState {
   paused: boolean;
   bossIntro: { name: string } | null;
   offlineReward: IdleRewardResult | null;
+  extraLifeOffer: boolean;
 }
 
 const initialState: GameSessionState = {
@@ -20,6 +21,7 @@ const initialState: GameSessionState = {
   paused: false,
   bossIntro: null,
   offlineReward: null,
+  extraLifeOffer: false,
 };
 
 function createGameSessionStore() {
@@ -36,6 +38,7 @@ function createGameSessionStore() {
         paused: false,
         bossIntro: null,
         levelUpChoices: null,
+        extraLifeOffer: false,
       })),
     endRun: (summary: RunEndedPayload) =>
       update((s) => ({
@@ -45,6 +48,7 @@ function createGameSessionStore() {
         levelUpChoices: null,
         paused: false,
         bossIntro: null,
+        extraLifeOffer: false,
       })),
     setLevelUpChoices: (choices: UpgradeChoice[] | null) =>
       update((s) => ({ ...s, levelUpChoices: choices })),
@@ -52,6 +56,7 @@ function createGameSessionStore() {
     setBossIntro: (bossIntro: { name: string } | null) => update((s) => ({ ...s, bossIntro })),
     setOfflineReward: (offlineReward: IdleRewardResult | null) =>
       update((s) => ({ ...s, offlineReward })),
+    setExtraLifeOffer: (extraLifeOffer: boolean) => update((s) => ({ ...s, extraLifeOffer })),
     returnToMenu: () =>
       update((s) => ({
         ...s,
@@ -60,6 +65,7 @@ function createGameSessionStore() {
         paused: false,
         bossIntro: null,
         levelUpChoices: null,
+        extraLifeOffer: false,
       })),
   };
 }

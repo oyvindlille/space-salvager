@@ -89,11 +89,13 @@
       resolveOwnedDroneWeaponIds(),
     ]);
     gameSessionStore.startRun();
+    const equippedSkinId = inventory?.equippedSkinIds?.[0] ?? 'skin_default';
     commandBridge.emit('start-run', {
       loadoutWeaponId: selectedWeaponId,
       artifactIds: inventory?.equippedArtifactIds,
       metaStatModifiers,
       droneWeaponIds,
+      skinId: equippedSkinId,
     });
     pending = false;
   }

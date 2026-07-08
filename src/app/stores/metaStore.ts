@@ -6,6 +6,7 @@ import {
   type InventoryRecord,
   type StatisticsRecord,
 } from '$game/save/schema';
+import { playerStore } from '$app/stores/playerStore';
 import { get, writable } from 'svelte/store';
 
 /** Starter-owned artifacts seeded into `db.artifacts` on first launch — mirrors the artifact ids
@@ -40,7 +41,10 @@ function createMetaStore() {
       db.artifacts.toArray(),
     ]);
 
-    const inventory = existingInventory ?? createDefaultInventoryRecord(now);
+    const inventory: InventoryRecord = {
+      ...(existingInventory ?? createDefaultInventoryRecord(now)),
+      equippedSkinIds: existingInventory?.equippedSkinIds ?? ['skin_default'],
+    };
     const statistics = existingStatistics ?? createDefaultStatisticsRecord(now);
     const artifacts: ArtifactRecord[] = existingInventory
       ? existingArtifacts
@@ -133,12 +137,57 @@ function createMetaStore() {
     set({ ...current, statistics });
   }
 
+  /** Increments rewarded-ad and IAP counters for the Statistics dashboard. */
+  async function recordAdWatched(): Promise<void> {
+    const current = get(store);
+    if (!current) return;
+    const statistics: StatisticsRecord = {
+      ...current.statistics,
+      adsWatched: current.statistics.adsWatched + 1,
+      updatedAt: Date.now(),
+      localRevision: current.statistics.localRevision + 1,
+    };
+    await db.statistics.put(statistics);
+    set({ ...current, statistics });
+  }
+
+  async function recordPurchase(): Promise<void> {
+    const current = get(store);
+    if (!current) return;
+    const statistics: StatisticsRecord = {
+      ...current.statistics,
+      purchases: current.statistics.purchases + 1,
+      updatedAt: Date.now(),
+      localRevision: current.statistics.localRevision + 1,
+    };
+    await db.statistics.put(statistics);
+    set({ ...current, statistics });
+  }
+
+  /** Grants bonus Credits after a rewarded placement and folds them into lifetime Statistics. */
+  async function recordBonusCredits(amount: number): Promise<void> {
+    const current = get(store);
+    if (!current) return;
+    await playerStore.addCredits(amount);
+    const statistics: StatisticsRecord = {
+      ...current.statistics,
+      totalCreditsEarned: current.statistics.totalCreditsEarned + amount,
+      updatedAt: Date.now(),
+      localRevision: current.statistics.localRevision + 1,
+    };
+    await db.statistics.put(statistics);
+    set({ ...current, statistics });
+  }
+
   return {
     subscribe,
     load,
     recordRunStarted,
     recordRunResult,
     recordBossDefeated,
+    recordAdWatched,
+    recordPurchase,
+    recordBonusCredits,
     updateInventory,
     acquireArtifact,
   };

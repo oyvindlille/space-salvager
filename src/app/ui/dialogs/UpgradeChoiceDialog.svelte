@@ -1,10 +1,38 @@
 <script lang="ts">
   import type { UpgradeChoice } from '$app/services/gameBridge';
+  import { rerollUpgradeChoices } from '$app/services/rewardedPlacementService';
+  import { getAdsService } from '$app/services/adsService';
+  import { settingsStore } from '$app/stores/settingsStore';
+  import Button from '$app/ui/components/Button.svelte';
   import Card from '$app/ui/components/Card.svelte';
   import Dialog from '$app/ui/components/Dialog.svelte';
 
   export let choices: UpgradeChoice[];
   export let onChoose: (upgradeId: string) => void;
+
+  let rerolling = false;
+  let rerolled = false;
+
+  $: adsRemoved = $settingsStore?.adsRemoved ?? false;
+  $: canReroll =
+    !rerolled &&
+    getAdsService().canOfferRewarded('reroll_upgrades', {
+      adsRemoved,
+      inGameplay: false,
+      runStartingSoon: false,
+      levelUpChoiceOpen: true,
+    });
+
+  async function reroll(): Promise<void> {
+    if (rerolling || rerolled || !canReroll) return;
+    rerolling = true;
+    try {
+      const ok = await rerollUpgradeChoices();
+      if (ok) rerolled = true;
+    } finally {
+      rerolling = false;
+    }
+  }
 </script>
 
 <Dialog zIndex={40}>
@@ -22,6 +50,17 @@
         </button>
       {/each}
     </div>
+    <Button disabled={rerolling || rerolled || !canReroll} variant="secondary" fullWidth on:click={reroll}>
+      {#if rerolled}
+        Choices Rerolled
+      {:else if rerolling}
+        Watching…
+      {:else if adsRemoved}
+        Reroll (Remove Ads)
+      {:else}
+        Watch Ad — Reroll Choices
+      {/if}
+    </Button>
   </div>
 </Dialog>
 
@@ -43,6 +82,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    margin-bottom: 12px;
   }
 
   .choice-btn {

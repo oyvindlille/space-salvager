@@ -1,13 +1,64 @@
 <script lang="ts">
   import { formatDuration } from '$app/services/formatters';
   import type { RunEndedPayload } from '$app/services/gameBridge';
+  import {
+    grantDoubleCredits,
+    grantLegendaryChest,
+    type LegendaryChestResult,
+  } from '$app/services/rewardedPlacementService';
+  import { getAdsService } from '$app/services/adsService';
+  import { settingsStore } from '$app/stores/settingsStore';
   import Button from '$app/ui/components/Button.svelte';
   import Dialog from '$app/ui/components/Dialog.svelte';
 
   export let summary: RunEndedPayload;
   export let onContinue: () => void;
 
+  let doubling = false;
+  let doubled = false;
+  let openingChest = false;
+  let chestOpened = false;
+  let chestResult: LegendaryChestResult | null = null;
+  let displayCredits = summary.creditsEarned;
+
   $: durationLabel = formatDuration(summary.durationMs);
+  $: adsRemoved = $settingsStore?.adsRemoved ?? false;
+  $: adCtx = {
+    adsRemoved,
+    inGameplay: false,
+    runStartingSoon: false,
+    onRunSummary: true,
+  };
+  $: canDouble = getAdsService().canOfferRewarded('double_credits', adCtx);
+  $: canChest = getAdsService().canOfferRewarded('legendary_chest', adCtx);
+
+  async function watchDoubleCredits(): Promise<void> {
+    if (doubling || doubled || !canDouble) return;
+    doubling = true;
+    try {
+      const ok = await grantDoubleCredits(summary.creditsEarned);
+      if (ok) {
+        doubled = true;
+        displayCredits += summary.creditsEarned;
+      }
+    } finally {
+      doubling = false;
+    }
+  }
+
+  async function openChest(): Promise<void> {
+    if (openingChest || chestOpened || !canChest) return;
+    openingChest = true;
+    try {
+      const result = await grantLegendaryChest();
+      if (result) {
+        chestOpened = true;
+        chestResult = result;
+      }
+    } finally {
+      openingChest = false;
+    }
+  }
 </script>
 
 <Dialog zIndex={25}>
@@ -23,13 +74,34 @@
       <dt>Damage Done</dt>
       <dd>{Math.round(summary.damageDone)}</dd>
       <dt>Credits Earned</dt>
-      <dd>{summary.creditsEarned}</dd>
+      <dd>{displayCredits}{doubled ? ' (doubled)' : ''}</dd>
     </dl>
 
-    <!-- Rewarded-ad CTA slots — stubbed until Phase 6 -->
     <div class="ad-slots">
-      <Button disabled title="Phase 6">Double Credits (coming soon)</Button>
-      <Button disabled title="Phase 6">Legendary Chest (coming soon)</Button>
+      <Button disabled={doubling || doubled || !canDouble} on:click={watchDoubleCredits}>
+        {#if doubled}
+          Credits Doubled!
+        {:else if doubling}
+          Watching…
+        {:else if adsRemoved}
+          Double Credits (Remove Ads)
+        {:else}
+          Watch Ad — Double Credits
+        {/if}
+      </Button>
+      <Button disabled={openingChest || chestOpened || !canChest} on:click={openChest}>
+        {#if chestOpened && chestResult?.kind === 'artifact'}
+          Unlocked: {chestResult.name}
+        {:else if chestOpened}
+          All artifacts owned
+        {:else if openingChest}
+          Opening…
+        {:else if adsRemoved}
+          Legendary Chest (Remove Ads)
+        {:else}
+          Watch Ad — Legendary Chest
+        {/if}
+      </Button>
     </div>
 
     <Button variant="primary" fullWidth on:click={onContinue}>Continue</Button>
@@ -68,6 +140,5 @@
     flex-direction: column;
     gap: 8px;
     margin-bottom: 16px;
-    opacity: 0.5;
   }
 </style>

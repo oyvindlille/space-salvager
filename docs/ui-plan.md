@@ -101,8 +101,8 @@ One page, internal secondary tab strip (not the bottom nav) — see design ratio
 
 ### 5.3 `ShopPage`
 
-- [ ] Sections: Remove Ads, Starter Pack, Credit Packs, Cosmetic Skins, Season Pass — per spec's Purchases list.
-- [ ] Each IAP item: price (from platform billing, not hardcoded), purchase button, "owned"/"active" state for non-consumables.
+- [x] Sections: Remove Ads, Starter Pack, Credit Packs, Cosmetic Skins, Season Pass — per spec's Purchases list.
+- [x] Each IAP item: price (mock label in web dev), purchase button, "owned"/"active" state for non-consumables.
 - [ ] Cosmetic items show a preview (ship re-skinned) before purchase.
 - [ ] No premium/hard currency anywhere on this page — every price is real-money (IAP) or, for the non-monetary parts, this page simply doesn't have a soft-currency section (that's Base, not Shop).
 
@@ -135,7 +135,7 @@ One page, internal secondary tab strip (not the bottom nav) — see design ratio
 ### 5.8 `RunSummaryPage`
 
 - [ ] Headline stats (duration, wave/sector reached, kills, Credits earned).
-- [ ] Rewarded-ad CTAs (Double Credits, Legendary Chest) — stubbed/hidden until Phase 6, but reserve the layout slot now.
+- [x] Rewarded-ad CTAs (Double Credits, Legendary Chest) — wired via `rewardedPlacementService` (Phase 6).
 - [ ] "Continue" CTA → Main Menu. This is the only exit from this page (no back button — prevents landing in a half-finished-run limbo state).
 
 ## 6. Dialog inventory

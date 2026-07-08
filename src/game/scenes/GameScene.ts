@@ -69,6 +69,9 @@ export class GameScene extends Phaser.Scene {
   private paused = false;
   private runActive = false;
   private awaitingUpgradeChoice = false;
+  private extraLifeUsed = false;
+  private pendingDeath = false;
+  private invulnMs = 0;
 
   private enemiesGroup!: Phaser.Physics.Arcade.Group;
   private projectilesGroup!: Phaser.Physics.Arcade.Group;
@@ -185,9 +188,13 @@ export class GameScene extends Phaser.Scene {
         payload?.artifactIds,
         payload?.metaStatModifiers,
         payload?.droneWeaponIds,
+        payload?.skinId,
       ),
     );
     commandBridge.on('select-upgrade', ({ upgradeId }) => this.applyUpgrade(upgradeId));
+    commandBridge.on('reroll-upgrades', () => this.rerollUpgradeChoices());
+    commandBridge.on('extra-life', () => this.grantExtraLife());
+    commandBridge.on('decline-extra-life', () => this.declineExtraLife());
 
     eventBridge.emit('game-ready', undefined);
   }
@@ -197,6 +204,7 @@ export class GameScene extends Phaser.Scene {
     artifactIds?: string[],
     metaStatModifiers?: StatModifierPayload[],
     droneWeaponIds?: string[],
+    skinId?: string,
   ): void {
     this.rng = createRng(Date.now() ^ 0x9e3779b9);
     this.weaponId = loadoutWeaponId ?? this.registries.weapons.all()[0].id;
@@ -271,6 +279,10 @@ export class GameScene extends Phaser.Scene {
     this.pointerTarget = null;
     this.paused = false;
     this.awaitingUpgradeChoice = false;
+    this.extraLifeUsed = false;
+    this.pendingDeath = false;
+    this.invulnMs = 0;
+    this.applyShipSkin(skinId ?? 'skin_default');
     this.runActive = true;
     this.updatePhysicsPauseState();
   }
@@ -318,6 +330,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (!this.runActive) return;
+    if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - delta);
     if (!this.runActive || this.paused || this.awaitingUpgradeChoice) return;
 
     this.updateMovement();
@@ -509,6 +523,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private damagePlayer(rawDamage: number): void {
+    if (this.invulnMs > 0) return;
     this.damageSystem.applyMitigatedDamage(
       this.shields,
       this.health,
@@ -516,7 +531,61 @@ export class GameScene extends Phaser.Scene {
       rawDamage,
       this.stats.get('armor'),
     );
-    if (this.damageSystem.isDead(this.health, PLAYER_ENTITY_ID)) this.endRun();
+    if (this.damageSystem.isDead(this.health, PLAYER_ENTITY_ID)) this.offerExtraLifeOrEndRun();
+  }
+
+  private offerExtraLifeOrEndRun(): void {
+    if (!this.extraLifeUsed && this.runActive) {
+      this.pendingDeath = true;
+      this.paused = true;
+      this.updatePhysicsPauseState();
+      eventBridge.emit('extra-life-offered', undefined);
+      return;
+    }
+    this.endRun();
+  }
+
+  private grantExtraLife(): void {
+    if (!this.pendingDeath || !this.runActive) return;
+    this.pendingDeath = false;
+    this.extraLifeUsed = true;
+    this.paused = false;
+    const health = this.health.get(PLAYER_ENTITY_ID);
+    if (health) {
+      health.max = this.stats.get('health');
+      health.current = Math.max(1, Math.floor(health.max * 0.5));
+    }
+    const shield = this.shields.get(PLAYER_ENTITY_ID);
+    if (shield) {
+      shield.max = this.stats.get('shield');
+      shield.current = shield.max;
+    }
+    this.invulnMs = 3000;
+    this.updatePhysicsPauseState();
+  }
+
+  private declineExtraLife(): void {
+    if (!this.pendingDeath) return;
+    this.pendingDeath = false;
+    this.endRun();
+  }
+
+  private rerollUpgradeChoices(): void {
+    if (!this.awaitingUpgradeChoice || !this.runActive) return;
+    const choices = rollChoices(this.rng, this.registries.upgrades.all(), 3);
+    const payload: UpgradeChoice[] = choices.map((upgrade) => ({
+      id: upgrade.id,
+      name: upgrade.name,
+      description: upgrade.description,
+      rarity: upgrade.rarity,
+    }));
+    eventBridge.emit('level-up', { choices: payload });
+  }
+
+  private applyShipSkin(skinId: string): void {
+    const skin = this.registries.skins.tryGet(skinId) ?? this.registries.skins.all()[0];
+    const tint = skin ? parseInt(skin.shipTint.slice(1), 16) : 0x66ccff;
+    this.ship.setFillStyle(tint);
   }
 
   private handleBossProjectileHitsPlayer(proj: Phaser.GameObjects.Arc): void {

@@ -49,11 +49,16 @@ export interface BridgeCommands {
     /** Owned Drone Bay drones (`DroneConfig.weaponId`s) — mounted as permanent companion weapons,
      * same mechanism as the `gain_drone` upgrade's companion mount. */
     droneWeaponIds?: string[];
+    /** Equipped cosmetic skin id — visual tint only, no stat coupling. */
+    skinId?: string;
   };
   pause: undefined;
   resume: undefined;
   'quit-to-menu': undefined;
   'select-upgrade': { upgradeId: string };
+  'reroll-upgrades': undefined;
+  'extra-life': undefined;
+  'decline-extra-life': undefined;
 }
 
 export interface BridgeEvents {
@@ -75,6 +80,8 @@ export interface BridgeEvents {
    * future intro/telegraph UI (Phase 5); today nothing subscribes to it in the Svelte shell. */
   'boss-spawned': { name: string; health: number };
   'boss-defeated': { name: string };
+  /** Player HP hit zero — Svelte may offer a one-time Extra Life rewarded placement before the run ends. */
+  'extra-life-offered': undefined;
 }
 
 export const commandBridge = new GameBridge<BridgeCommands>();

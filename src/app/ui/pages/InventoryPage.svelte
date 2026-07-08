@@ -3,6 +3,7 @@
   import {
     artifactCapacityForLevel,
     equipArtifact,
+    equipSkin,
     equipWeapon,
     getArtifactVaultConfig,
     getDrones,
@@ -19,6 +20,7 @@
     ArtifactConfig,
     ArtifactVaultConfig,
     DroneConfig,
+    SkinConfig,
     WeaponConfig,
     WeaponUnlockConfig,
   } from '$game/config/schemas';
@@ -29,13 +31,15 @@
   type SelectedItem =
     | { kind: 'weapon'; config: WeaponUnlockConfig; weapon: WeaponConfig | undefined }
     | { kind: 'artifact'; config: ArtifactConfig }
-    | { kind: 'drone'; config: DroneConfig };
+    | { kind: 'drone'; config: DroneConfig }
+    | { kind: 'skin'; config: SkinConfig };
 
   let filter: Filter = 'weapons';
   let weapons: WeaponUnlockConfig[] = [];
   let weaponConfigs = new Map<string, WeaponConfig>();
   let artifacts: ArtifactConfig[] = [];
   let drones: DroneConfig[] = [];
+  let skins: SkinConfig[] = [];
   let vaultConfig: ArtifactVaultConfig | null = null;
   let selected: SelectedItem | null = null;
 
@@ -50,6 +54,7 @@
     weaponConfigs = new Map(config.weapons.all().map((w) => [w.id, w]));
     artifacts = config.artifacts.all();
     drones = droneList;
+    skins = config.skins.all();
     vaultConfig = vault;
   });
 
@@ -63,6 +68,7 @@
   $: ownedArtifactIds = $metaStore?.ownedArtifactIds ?? [];
   $: ownedDroneIds = $metaStore?.inventory.ownedDroneIds ?? [];
   $: ownedSkinIds = $metaStore?.inventory.ownedSkinIds ?? [];
+  $: equippedSkinIds = $metaStore?.inventory.equippedSkinIds ?? [];
 
   $: sheetTitle = selected
     ? selected.kind === 'weapon'
@@ -94,6 +100,15 @@
 
   function openDrone(d: DroneConfig): void {
     selected = { kind: 'drone', config: d };
+  }
+
+  function openSkin(s: SkinConfig): void {
+    selected = { kind: 'skin', config: s };
+  }
+
+  async function equipSelectedSkin(): Promise<void> {
+    if (selected?.kind !== 'skin') return;
+    await equipSkin(selected.config.id);
   }
 
   function closeSheet(): void {
@@ -168,8 +183,22 @@
         {#if ownedDroneIds.length === 0}
           <p class="empty">No drones owned — unlock in Drone Bay.</p>
         {/if}
-      {:else if ownedSkinIds.length === 0}
-        <p class="empty">No skins owned — available in Shop (Phase 6).</p>
+      {:else if filter === 'skins'}
+        {#each skins as s (s.id)}
+          {#if s.defaultOwned || ownedSkinIds.includes(s.id)}
+            <li>
+              <button class="item" on:click={() => openSkin(s)}>
+                <span class="name">{s.name}</span>
+                {#if equippedSkinIds.includes(s.id)}
+                  <span class="badge">Equipped</span>
+                {/if}
+              </button>
+            </li>
+          {/if}
+        {/each}
+        {#if skins.filter((s) => s.defaultOwned || ownedSkinIds.includes(s.id)).length === 0}
+          <p class="empty">No skins owned — available in Shop.</p>
+        {/if}
       {/if}
     </ul>
   </PageShell>
@@ -230,6 +259,16 @@
       <dd>{selected.config.weaponId.replace(/_/g, ' ')}</dd>
     </dl>
     <p class="status">Deploys automatically as a companion weapon each run.</p>
+  {:else if selected?.kind === 'skin'}
+    <p class="desc">{selected.config.description}</p>
+    <p class="swatch" style:background={selected.config.shipTint}>Hull preview</p>
+    <div class="sheet-actions">
+      {#if equippedSkinIds.includes(selected.config.id)}
+        <p class="status equipped">Currently equipped</p>
+      {:else}
+        <Button on:click={equipSelectedSkin}>Equip</Button>
+      {/if}
+    </div>
   {/if}
 </BottomSheet>
 
@@ -353,5 +392,17 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .swatch {
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    margin-bottom: 8px;
   }
 </style>

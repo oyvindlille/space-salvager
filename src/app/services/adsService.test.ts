@@ -15,13 +15,13 @@ describe('canOfferRewarded', () => {
     ).toBe(true);
   });
 
+  it('allows extra_life only when death-offer overlay is open', () => {
+    expect(canOfferRewarded('extra_life', baseCtx)).toBe(false);
+    expect(canOfferRewarded('extra_life', { ...baseCtx, extraLifeOfferOpen: true })).toBe(true);
+  });
+
   it('allows double_credits only on run summary', () => {
     expect(canOfferRewarded('double_credits', baseCtx)).toBe(false);
     expect(canOfferRewarded('double_credits', { ...baseCtx, onRunSummary: true })).toBe(true);
-  });
-
-  it('allows extra_life only during gameplay', () => {
-    expect(canOfferRewarded('extra_life', baseCtx)).toBe(false);
-    expect(canOfferRewarded('extra_life', { ...baseCtx, inGameplay: true })).toBe(true);
   });
 });

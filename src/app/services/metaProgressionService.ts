@@ -170,6 +170,11 @@ export async function equipWeapon(weaponId: string): Promise<void> {
   await metaStore.updateInventory({ equippedWeaponIds: [weaponId] });
 }
 
+/** Equips a cosmetic skin (visual tint only — no stat coupling). */
+export async function equipSkin(skinId: string): Promise<void> {
+  await metaStore.updateInventory({ equippedSkinIds: [skinId] });
+}
+
 // ---- Artifact Vault --------------------------------------------------------------
 
 export async function getArtifactVaultConfig(): Promise<ArtifactVaultConfig> {

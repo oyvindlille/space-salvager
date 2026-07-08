@@ -11,6 +11,7 @@
   import Router from '$app/ui/components/Router.svelte';
   import TabBar from '$app/ui/components/TabBar.svelte';
   import OfflineRewardDialog from '$app/ui/dialogs/OfflineRewardDialog.svelte';
+  import ExtraLifeDialog from '$app/ui/dialogs/ExtraLifeDialog.svelte';
   import PurchaseConfirmDialog from '$app/ui/dialogs/PurchaseConfirmDialog.svelte';
   import RestorePurchasesResultDialog from '$app/ui/dialogs/RestorePurchasesResultDialog.svelte';
   import UpgradeChoiceDialog from '$app/ui/dialogs/UpgradeChoiceDialog.svelte';
@@ -47,10 +48,15 @@
       setTimeout(() => gameSessionStore.setBossIntro(null), 2200);
     });
 
+    const offExtraLife = eventBridge.on('extra-life-offered', () => {
+      gameSessionStore.setExtraLifeOffer(true);
+    });
+
     return () => {
       offLevelUp();
       offRunEnded();
       offBossSpawned();
+      offExtraLife();
     };
   });
 
@@ -84,7 +90,14 @@
   {/if}
 
   {#if $gameSessionStore.levelUpChoices}
-    <UpgradeChoiceDialog choices={$gameSessionStore.levelUpChoices} onChoose={chooseUpgrade} />
+    <UpgradeChoiceDialog
+      choices={$gameSessionStore.levelUpChoices}
+      onChoose={chooseUpgrade}
+    />
+  {/if}
+
+  {#if $gameSessionStore.extraLifeOffer}
+    <ExtraLifeDialog />
   {/if}
 
   {#if $gameSessionStore.offlineReward}

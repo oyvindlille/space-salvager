@@ -1,54 +1,61 @@
 <script lang="ts">
+  import {
+    getProductState,
+    purchaseProduct,
+    SHOP_PRODUCTS,
+    type PurchaseApplyResult,
+  } from '$app/services/purchaseEntitlementService';
+  import { metaStore } from '$app/stores/metaStore';
+  import { settingsStore } from '$app/stores/settingsStore';
   import Button from '$app/ui/components/Button.svelte';
   import Card from '$app/ui/components/Card.svelte';
   import CurrencyBar from '$app/ui/components/CurrencyBar.svelte';
   import PageShell from '$app/ui/components/PageShell.svelte';
+
+  let pendingId: string | null = null;
+  let lastResult: PurchaseApplyResult | null = null;
+
+  $: _meta = $metaStore;
+  $: _settings = $settingsStore;
+  $: productRows = SHOP_PRODUCTS.map((product) => ({
+    product,
+    owned: getProductState(product.id) === 'owned',
+  }));
+
+  async function buy(productId: (typeof SHOP_PRODUCTS)[number]['id']): Promise<void> {
+    if (pendingId) return;
+    pendingId = productId;
+    lastResult = null;
+    try {
+      lastResult = await purchaseProduct(productId);
+    } finally {
+      pendingId = null;
+    }
+  }
 </script>
 
 <div class="page">
   <CurrencyBar />
   <PageShell title="Shop">
-    <p class="hint">Real-money purchases land in Phase 6. Preview layout reserved now.</p>
+    {#if lastResult}
+      <p class="result" class:ok={lastResult.ok}>{lastResult.message}</p>
+    {/if}
 
-    <section>
-      <h2>Remove Ads</h2>
-      <Card>
-        <p>Play without interruptions. Auto-grants rewarded bonuses.</p>
-        <Button disabled title="IAP lands in Phase 6">$4.99 — Coming Soon</Button>
-      </Card>
-    </section>
-
-    <section>
-      <h2>Starter Pack</h2>
-      <Card>
-        <p>Credits boost + cosmetic skin.</p>
-        <Button disabled title="IAP lands in Phase 6">$2.99 — Coming Soon</Button>
-      </Card>
-    </section>
-
-    <section>
-      <h2>Credit Packs</h2>
-      <Card>
-        <p>Convenience Credits bundles — never required for progression.</p>
-        <Button disabled title="IAP lands in Phase 6">From $0.99 — Coming Soon</Button>
-      </Card>
-    </section>
-
-    <section>
-      <h2>Cosmetic Skins</h2>
-      <Card>
-        <p>Ship appearance only — no stat changes.</p>
-        <Button disabled title="IAP lands in Phase 6">Browse — Coming Soon</Button>
-      </Card>
-    </section>
-
-    <section>
-      <h2>Season Pass</h2>
-      <Card>
-        <p>Seasonal cosmetics track — post-launch.</p>
-        <Button disabled title="IAP lands in Phase 6">Coming Soon</Button>
-      </Card>
-    </section>
+    {#each productRows as row (row.product.id)}
+      <section>
+        <h2>{row.product.title}</h2>
+        <Card>
+          <p>{row.product.description}</p>
+          {#if row.owned && !row.product.consumable}
+            <Button disabled>Owned</Button>
+          {:else}
+            <Button disabled={pendingId !== null} on:click={() => buy(row.product.id)}>
+              {pendingId === row.product.id ? 'Processing…' : `${row.product.priceLabel} — Buy`}
+            </Button>
+          {/if}
+        </Card>
+      </section>
+    {/each}
   </PageShell>
 </div>
 
@@ -59,10 +66,18 @@
     height: 100%;
   }
 
-  .hint {
-    opacity: 0.7;
+  .result {
     font-size: 13px;
-    margin: 0 0 20px;
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(255, 80, 80, 0.15);
+    color: #ffaaaa;
+  }
+
+  .result.ok {
+    background: rgba(80, 255, 160, 0.12);
+    color: #7dffb0;
   }
 
   section {

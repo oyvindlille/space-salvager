@@ -1,0 +1,17 @@
+[
+  {
+    "id": "skin_default",
+    "version": 1,
+    "name": "Default Hull",
+    "description": "Standard salvage paint.",
+    "shipTint": "#66ccff",
+    "defaultOwned": true
+  },
+  {
+    "id": "skin_nebula",
+    "version": 1,
+    "name": "Nebula Finish",
+    "description": "Iridescent purple hull coating.",
+    "shipTint": "#bb66ff"
+  }
+]

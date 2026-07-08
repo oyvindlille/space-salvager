@@ -20,6 +20,8 @@ export interface AdsContext {
   levelUpChoiceOpen?: boolean;
   /** Offline reward dialog open — required for double_offline_reward. */
   offlineRewardOpen?: boolean;
+  /** Death-offer overlay open — required for extra_life. */
+  extraLifeOfferOpen?: boolean;
 }
 
 export interface AdsService {
@@ -31,7 +33,7 @@ export interface AdsService {
 function placementAllowed(placementId: RewardedPlacementId, ctx: AdsContext): boolean {
   switch (placementId) {
     case 'extra_life':
-      return ctx.inGameplay;
+      return !!ctx.extraLifeOfferOpen;
     case 'double_credits':
     case 'legendary_chest':
       return !!ctx.onRunSummary;

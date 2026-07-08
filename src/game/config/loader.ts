@@ -15,6 +15,7 @@ import {
     type PrestigeConfig,
     type ResearchNodeConfig,
     type SectorConfig,
+    type SkinConfig,
     type UpgradeConfig,
     type WaveConfig,
     type WeaponConfig,
@@ -40,6 +41,7 @@ export interface ConfigRegistries {
   prestige: ConfigRegistry<PrestigeConfig>;
   idle: ConfigRegistry<IdleConfig>;
   achievements: ConfigRegistry<AchievementConfig>;
+  skins: ConfigRegistry<SkinConfig>;
 }
 
 export type RawConfigs = { [K in keyof ConfigRegistries]: unknown[] };
@@ -66,6 +68,7 @@ export const CONFIG_FILE_NAMES: { [K in keyof RawConfigs]: string } = {
   prestige: 'prestige.json',
   idle: 'idle.json',
   achievements: 'achievements.json',
+  skins: 'skins.json',
 };
 
 /** Fetches and validates every config domain from `public/config/**` — the shared implementation
@@ -99,6 +102,7 @@ const domainSchemas = {
   prestige: configSchemas.prestige,
   idle: configSchemas.idle,
   achievements: configSchemas.achievement,
+  skins: configSchemas.skin,
 } satisfies { [K in keyof ConfigRegistries]: { parse: (v: unknown) => unknown } };
 
 /**

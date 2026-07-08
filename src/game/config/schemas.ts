@@ -383,6 +383,18 @@ export const achievementConfigSchema = z.object({
 });
 export type AchievementConfig = z.infer<typeof achievementConfigSchema>;
 
+/** Cosmetic-only ship skin — intentionally has no stat/effect fields (Phase 6 monetization boundary). */
+export const skinConfigSchema = z.object({
+  id: z.string(),
+  version: z.number().int().nonnegative(),
+  name: z.string(),
+  description: z.string(),
+  shipTint: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  /** When true the skin is owned by every save without purchase (the default hull). */
+  defaultOwned: z.boolean().default(false),
+});
+export type SkinConfig = z.infer<typeof skinConfigSchema>;
+
 export const configSchemas = {
   weapon: weaponConfigSchema,
   enemy: enemyConfigSchema,
@@ -402,6 +414,7 @@ export const configSchemas = {
   prestige: prestigeConfigSchema,
   idle: idleConfigSchema,
   achievement: achievementConfigSchema,
+  skin: skinConfigSchema,
 } as const;
 
 export type ConfigDomain = keyof typeof configSchemas;

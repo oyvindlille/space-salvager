@@ -51,6 +51,7 @@ export const inventoryRecordSchema = z.object({
   ownedSkinIds: z.array(z.string()),
   equippedWeaponIds: z.array(z.string()),
   equippedArtifactIds: z.array(z.string()),
+  equippedSkinIds: z.array(z.string()),
   ...syncFields,
 });
 export type InventoryRecord = z.infer<typeof inventoryRecordSchema>;
@@ -129,12 +130,13 @@ export function createDefaultInventoryRecord(now: number): InventoryRecord {
     id: 'inventory',
     ownedWeaponIds: [],
     ownedDroneIds: [],
-    ownedSkinIds: [],
+    ownedSkinIds: ['skin_default'],
     equippedWeaponIds: [],
     // Phase 4 meta progression (an Artifact Vault to actually choose equips) doesn't exist yet —
     // per plan.md's Phase 3 stopgap, seed every starter artifact as owned+equipped by default so a
     // fresh save still gets to exercise `ArtifactSystem` end-to-end.
     equippedArtifactIds: ['broken_ai_core', 'quantum_battery'],
+    equippedSkinIds: ['skin_default'],
     updatedAt: now,
     localRevision: 0,
   };

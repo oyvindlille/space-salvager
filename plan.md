@@ -4,7 +4,7 @@ This plan turns `spec.md` into a buildable roadmap. It is organized into sequent
 
 Every actionable item below is a checkbox — check it off (`- [x]`) only once it's actually implemented and verified, not just started. Update this file as work lands so it stays an accurate progress tracker, not just a plan.
 
-**Status at a glance:** Phases 0–5 done. **Phase 6 (Ads & Purchases) in progress** — mock `adsService`/`purchaseService`, `adFrequencyGuard` with tests, Remove Ads bypass, and `double_offline_reward` placement wired; remaining rewarded placements + cosmetic skins still open. Phases 7–9 not started.
+**Status at a glance:** Phases 0–5 done. **Phase 6 (Ads & Purchases) complete** for web/mock builds — all five rewarded placements wired, mock `adsService`/`purchaseService`, `adFrequencyGuard` with tests, Remove Ads bypass, Shop IAP flow with local entitlement persistence, and cosmetic skins (`skins.json` + ship tint at run start). Phases 7–9 not started.
 
 Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
@@ -175,18 +175,18 @@ Guiding rules carried from `spec.md` / `CLAUDE.md` throughout every phase:
 
 ---
 
-## Phase 6 — Ads & Purchases (in progress)
+## Phase 6 — Ads & Purchases ✅ (done for web/mock; native AdMob/IAP in Phase 8)
 
 **Goal:** Monetization wired per spec's strict rules, fully gateable/disableable, no gameplay advantage ever gated behind payment.
 
 - [x] **Ad service abstraction** (`app/services/adsService.ts`): interface `showRewarded(placementId): Promise<'rewarded'|'skipped'|'error'>`, `showInterstitial(): Promise<void>`, backed by a mock in web dev builds (`createMockAdsService`) — Capacitor AdMob plugin lands in Phase 8 native packaging.
-- [ ] **Rewarded placements**: Extra Life (mid-run, requires a pause+resume bridge path that wasn't needed before — design run-pause to support "resurrect at last position with brief invulnerability"), Double Credits (post-run), Legendary Chest (post-run or periodic), Reroll Upgrades (in-run, at the level-up choice dialog), Double Offline Reward (on resume). Each gated by a `canOfferRewarded(placementId)` check enforcing spec's "reward only after successful callback" rule — no optimistic grants. _(`double_offline_reward` wired end-to-end via `OfflineRewardDialog` + `idleRewardService#doubleIdleReward`; remaining placements still stubbed in UI.)_
+- [x] **Rewarded placements**: Extra Life (`ExtraLifeDialog` + `extra-life`/`decline-extra-life` bridge commands with 50% HP resurrect + 3s invuln), Double Credits + Legendary Chest (`RunSummaryPage` + `rewardedPlacementService`), Reroll Upgrades (`UpgradeChoiceDialog` + `reroll-upgrades` command), Double Offline Reward (`OfflineRewardDialog` + `idleRewardService#doubleIdleReward`). Each gated by `canOfferRewarded(placementId)` — grants only after successful callback.
 - [x] **Interstitial rules engine**: `adFrequencyGuard.ts` + `AdFrequencyGuard`-backed `showInterstitial` in the mock ad service — explicit, testable predicates (15-minute cooldown, never during gameplay, never immediately before a run) with unit tests.
-- [x] **IAP service** (`app/services/purchaseService.ts`): mock `PurchaseService` with `purchase`/`restore`/`getLocalizedPrice` stubs — Capacitor billing plugin lands in Phase 8; `restorePurchasesService` now delegates here.
+- [x] **IAP service** (`app/services/purchaseService.ts` + `purchaseEntitlementService.ts`): mock `PurchaseService` with `purchase`/`restore`/`getLocalizedPrice`; `ShopPage` purchases persist entitlements locally (`adsRemoved`, `hasPremium`, Credits, `ownedSkinIds`/`equippedSkinIds`). Capacitor billing + server receipt validation land in Phases 7–8.
 - [x] **Remove Ads flag**: `configureAdsService(adsRemoved)` wraps the active backend so rewarded calls resolve immediately as `'rewarded'` without showing a real ad; interstitials are suppressed.
-- [ ] **Cosmetic skins**: purely visual — texture/palette swap on ship sprite + optional weapon skin overrides, no stat coupling (enforce via type system: cosmetic config has no stat fields at all).
+- [x] **Cosmetic skins**: `SkinConfig` in `public/config/skins.json` (tint only, no stat fields), ship `setFillStyle` on run start from equipped skin, Inventory equip flow, Shop `skin_nebula` purchase.
 
-**Exit criteria:** All rewarded/interstitial flows function against mock ad service in web dev; frequency guard has unit tests covering the 15-minute and gameplay-exclusion rules; IAP purchase flow completes and persists entitlement locally, ready for server validation hookup.
+**Exit criteria:** ✅ All rewarded flows function against mock ad service in web dev; frequency guard has unit tests; IAP purchase flow completes and persists entitlement locally. Native AdMob/StoreKit plugin swap is Phase 8 scope, not a blocker for this phase's web-dev exit criteria.
 
 ---
 
